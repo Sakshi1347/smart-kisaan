@@ -36,6 +36,11 @@ function mergeProfile(
   };
 }
 
+const EMPTY_PROFILES: Record<"en" | "hi", FarmerProfile> = {
+  en: createEmptyProfile("en"),
+  hi: createEmptyProfile("hi"),
+};
+
 export function useFarmerProfile(language: "en" | "hi") {
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -43,7 +48,7 @@ export function useFarmerProfile(language: "en" | "hi") {
   const query = useQuery({
     queryKey: ["farmer-profile", user?.id, language],
     queryFn: async () => {
-      const initial = mergeProfile(createEmptyProfile(language), readStoredProfile(user?.id));
+      const initial = mergeProfile(EMPTY_PROFILES[language], readStoredProfile(user?.id));
 
       if (!user) {
         return initial;
@@ -80,7 +85,7 @@ export function useFarmerProfile(language: "en" | "hi") {
 
   const saveMutation = useMutation({
     mutationFn: async (updates: Partial<FarmerProfile>) => {
-      const next = mergeProfile(query.data ?? createEmptyProfile(language), updates);
+      const next = mergeProfile(query.data ?? EMPTY_PROFILES[language], updates);
       writeStoredProfile(user?.id, next);
 
       if (user) {
@@ -107,7 +112,7 @@ export function useFarmerProfile(language: "en" | "hi") {
   });
 
   return {
-    profile: query.data ?? createEmptyProfile(language),
+    profile: query.data ?? EMPTY_PROFILES[language],
     isLoading: query.isLoading,
     saveProfile: saveMutation.mutateAsync,
     isSaving: saveMutation.isPending,

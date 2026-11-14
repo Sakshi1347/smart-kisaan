@@ -13,6 +13,7 @@ import {
   Info,
   Building,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -25,6 +26,7 @@ import {
   localizeSchemeCategory,
   localizeSchemeState,
 } from "@/lib/schemeLanguage";
+import { VoiceSearchInput } from "@/components/VoiceSearchInput";
 
 const ALL_CATEGORIES = "ALL_CATEGORIES";
 const ITEMS_PER_PAGE = 6;
@@ -126,39 +128,19 @@ const SchemeExplorer = () => {
             {/* Live Search and Filter Controls */}
             <div className="bg-surface-container rounded-2xl p-4 sm:p-5 ghost-border space-y-4">
               <div className="flex flex-col sm:flex-row gap-3">
-                {/* Accessible Search Input */}
-                <div className="relative flex-1">
-                  <label htmlFor="scheme-search-input" className="sr-only">
-                    {t("schemes.searchLabel")}
-                  </label>
-                  <Search
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-on-surface-variant"
-                    aria-hidden="true"
-                  />
-                  <input
+                {/* Accessible Voice & Text Search Input (Feature 9) */}
+                <div className="flex-1">
+                  <VoiceSearchInput
                     id="scheme-search-input"
-                    type="search"
-                    placeholder={t("schemes.searchPlaceholder")}
                     value={searchQuery}
-                    onChange={(e) => {
-                      setSearchQuery(e.target.value);
+                    onChange={(val) => {
+                      setSearchQuery(val);
                       setPage(1);
                     }}
-                    className="w-full bg-surface-highest pl-10 pr-10 py-3 rounded-xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-4 focus:ring-primary/40 border border-outline-variant/15 min-h-[48px]"
+                    placeholder={t("schemes.searchPlaceholder")}
+                    ariaLabel={t("schemes.searchLabel")}
+                    className="w-full"
                   />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchQuery("");
-                        setPage(1);
-                      }}
-                      aria-label={t("schemes.clearSearch")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 text-on-surface-variant hover:text-foreground rounded-full hover:bg-surface-high transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
                 </div>
 
                 {/* Reset button if active search or category */}
@@ -431,6 +413,15 @@ const SchemeExplorer = () => {
                         >
                           <span>{t("schemes.viewDetails")}</span>
                           <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        </Link>
+
+                        <Link
+                          to={`/apply/${scheme.id}`}
+                          aria-label={`${language === "hi" ? "आवेदन करें" : "Apply"} - ${displayTitle}`}
+                          className="min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-600 border border-emerald-500/40 inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 transition-colors shadow-sm"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>{language === "hi" ? "आवेदन करें" : "Apply"}</span>
                         </Link>
 
                         <Link

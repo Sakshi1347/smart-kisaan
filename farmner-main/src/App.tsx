@@ -18,6 +18,9 @@ import PhaseLater from "./pages/PhaseLater";
 import Help from "./pages/Help";
 import EligibilityCheck from "./pages/EligibilityCheck";
 import CropDisease from "./pages/CropDisease";
+import FarmerRegistration from "./pages/FarmerRegistration";
+import SchemeApplication from "./pages/SchemeApplication";
+import OfficerPortal from "./pages/OfficerPortal";
 import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
 import AccessibilityModal from "@/components/AccessibilityModal";
 
@@ -35,59 +38,45 @@ const App = () => (
               <Navbar />
               <AccessibilityModal />
               <div className="pb-20 md:pb-0">
-              <Routes>
-                <Route path="/" element={<Landing />} />
-                <Route path="/help" element={<Help />} />
-                <Route path="/schemes" element={<SchemeExplorer />} />
-                <Route path="/schemes/:schemeId" element={<SchemeDetails />} />
-                <Route path="/eligibility" element={<EligibilityCheck />} />
-                <Route path="/documents" element={<EligibilityCheck />} />
-                <Route path="/crop-disease" element={<CropDisease />} />
-                <Route
-                  path="/compare"
-                  element={
-                    PHASE1.schemeCompare ? (
-                      <SchemeCompare />
-                    ) : (
-                      <PhaseLater feature="Scheme compare" featureHi="योजना तुलना" />
-                    )
-                  }
-                />
-                <Route
-                  path="/dashboard"
-                  element={
-                    PHASE1.authAndDashboard ? (
-                      <Dashboard />
-                    ) : (
-                      <PhaseLater feature="Dashboard" featureHi="डैशबोर्ड" />
-                    )
-                  }
-                />
-                <Route
-                  path="/chat"
-                  element={
-                    <PhaseLater feature="DIY AI chatbot" featureHi="स्व-निर्मित एआई चैटबॉट" />
-                  }
-                />
-                <Route
-                  path="/auth"
-                  element={
-                    PHASE1.authAndDashboard ? (
-                      <Auth />
-                    ) : (
-                      <PhaseLater feature="Sign in" featureHi="साइन इन" />
-                    )
-                  }
-                />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </div>
-          </BrowserRouter>
-        </TooltipProvider>
-      </AccessibilityProvider>
-    </LanguageProvider>
-  </AuthProvider>
-</QueryClientProvider>
+                <Routes>
+                  <Route path="/" element={<Landing />} />
+                  <Route path="/register" element={<FarmerRegistration />} />
+                  <Route path="/help" element={<Help />} />
+                  <Route path="/schemes" element={<SchemeExplorer />} />
+                  <Route path="/schemes/:schemeId" element={<SchemeDetails />} />
+                  <Route path="/apply" element={<SchemeApplication />} />
+                  <Route path="/apply/:schemeId" element={<SchemeApplication />} />
+                  <Route path="/officer" element={<OfficerPortal />} />
+                  <Route path="/eligibility" element={<EligibilityCheck />} />
+                  <Route path="/documents" element={<EligibilityCheck />} />
+                  <Route path="/crop-disease" element={<CropDisease />} />
+                  <Route
+                    path="/compare"
+                    element={
+                      PHASE1.schemeCompare ? (
+                        <SchemeCompare />
+                      ) : (
+                        <PhaseLater feature="Scheme compare" featureHi="योजना तुलना" />
+                      )
+                    }
+                  />
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route
+                    path="/chat"
+                    element={
+                      <PhaseLater feature="DIY AI chatbot" featureHi="स्व-निर्मित एआई चैटबॉट" />
+                    }
+                  />
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </div>
+            </BrowserRouter>
+          </TooltipProvider>
+        </AccessibilityProvider>
+      </LanguageProvider>
+    </AuthProvider>
+  </QueryClientProvider>
 );
 
 export default App;

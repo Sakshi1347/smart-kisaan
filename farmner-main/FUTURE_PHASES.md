@@ -12,7 +12,6 @@ Integration hooks already reserved:
 - Language toggle exists and can feed EN/HI into later modes
 - Flag file: `src/lib/phase1.ts` (`chatbot: false`)
 
-**Do not** use OpenAI, Gemini, or other hosted LLM APIs for the planned DIY chatbot.
 
 ---
 

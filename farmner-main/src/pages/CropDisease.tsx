@@ -31,6 +31,9 @@ import {
   stopSpeech,
   isSpeechSynthesisSupported,
 } from "@/lib/speechSynthesisHelper";
+import { VisualNotificationBanner } from "@/components/VisualNotificationBanner";
+import { AudioCaptionsViewer } from "@/components/AudioCaptionsViewer";
+import SectionTTSPlayer from "@/components/SectionTTSPlayer";
 
 export const CropDisease: React.FC = () => {
   const { t, language } = useLanguage();
@@ -49,6 +52,18 @@ export const CropDisease: React.FC = () => {
 
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [speechStatus, setSpeechStatus] = useState<string | null>(null);
+  const [isCaptionsOpen, setIsCaptionsOpen] = useState<boolean>(false);
+  const [visualNotification, setVisualNotification] = useState<{
+    type: "upload_success" | "detection_complete" | "profile_saved";
+    title?: string;
+    message?: string;
+  } | null>(null);
+
+  const cropHiTranscript =
+    "नमस्ते। फसल रोग पहचान में आपका स्वागत है। पहला कदम: अपनी फसल की पत्ती की साफ फोटो चुनें या मोबाइल कैमरे से फोटो लें। दूसरा कदम: 'पत्ती के स्वास्थ्य की जाँच करें' बटन दबाएं। आपका फोन बिना इंटरनेट के तुरंत पर्ण ऊतक और रोग के लक्षणों की जांच करेगा और सुरक्षित जैविक रोकथाम बताएगा।";
+
+  const cropEnTranscript =
+    "Welcome to Crop Disease Detection. Step 1: Choose a clear leaf photo or snap one with your camera. Step 2: Tap 'Analyze Leaf Health'. Your device inspects leaf pigment and necrotic lesions completely offline, providing safe organic recommendations and chemical precautions.";
 
   // Stop speech on unmount
   useEffect(() => {
@@ -73,6 +88,12 @@ export const CropDisease: React.FC = () => {
       return;
     }
 
+    const cropHindiSentences = [
+      "नमस्ते। फसल रोग पहचान में आपका स्वागत है।",
+      "अपनी फसल की पत्ती की फोटो अपलोड करें, या मोबाइल कैमरे से फोटो लें।",
+      "इसके बाद, पत्ती की जांच करें बटन दबाएं।"
+    ];
+
     const textHi = `${t("crop.title")}। ${t("crop.subtitle")}। पत्ती की फोटो अपलोड करने के लिए 'पत्ती की फोटो चुनें' दबाएँ, या कैमरे से फोटो लेने के लिए 'कैमरे से फोटो लें' दबाएँ। फोटो चुनने के बाद 'पत्ती के स्वास्थ्य की जाँच करें' बटन दबाएँ।`;
 
     const textHiPhonetic = "Fasal rog ki pehchaan. Patti ki photo upload karein ya camera se photo lein. Phir patti ki jaanch karein button dabayein.";
@@ -83,6 +104,9 @@ export const CropDisease: React.FC = () => {
       textHi,
       textHiPhonetic,
       textEn,
+      hindiSentences: cropHindiSentences,
+      audioFileHi: "/audio/crop_guide_hi.mp3",
+      audioFileEn: "/audio/crop_guide_en.mp3",
       language,
       rate: 0.86,
       onStart: () => {
@@ -103,8 +127,8 @@ export const CropDisease: React.FC = () => {
         if (language === "hi") {
           setSpeechStatus(
             info.isNativeHindi
-              ? "ऑडियो चल रहा है (प्राकृतिक आवाज़)"
-              : "ऑडियो चल रहा है (सुझाव: बेहतर आवाज़ हेतु Edge में खोलें)"
+              ? "ऑडियो चल रहा है (सरल हिन्दी)"
+              : "ऑडियो चल रहा है"
           );
         } else {
           setSpeechStatus("Playing audio...");
@@ -135,6 +159,14 @@ export const CropDisease: React.FC = () => {
       const sizeKb = Math.round(file.size / 1024);
       setSelectedFileSize(sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`);
       setAnalysisResult(null);
+      setVisualNotification({
+        type: "upload_success",
+        title: language === "hi" ? "फोटो अपलोड सफल" : "Photo Uploaded Successfully",
+        message:
+          language === "hi"
+            ? "पत्ती की छवि सफलतापूर्वक लोड हुई। 'पत्ती के स्वास्थ्य की जाँच करें' दबाएँ।"
+            : "Leaf photo loaded into viewer. Click 'Analyze Leaf Health' to diagnose.",
+      });
     };
     reader.readAsDataURL(file);
 
@@ -154,6 +186,14 @@ export const CropDisease: React.FC = () => {
     setSelectedFileName(nameMap[type]);
     setSelectedFileSize("~45 KB");
     setAnalysisResult(null);
+    setVisualNotification({
+      type: "upload_success",
+      title: language === "hi" ? "नमूना पत्ती लोड हुई" : "Sample Leaf Loaded",
+      message:
+        language === "hi"
+          ? "पत्ती का नमूना सफलतापूर्वक लोड हुआ। 'पत्ती के स्वास्थ्य की जाँच करें' दबाएँ।"
+          : "Leaf sample loaded into viewer. Click 'Analyze Leaf Health' to diagnose.",
+    });
   };
 
   const handleRemoveImage = () => {
@@ -162,6 +202,7 @@ export const CropDisease: React.FC = () => {
     setSelectedFileSize(null);
     setAnalysisResult(null);
     setValidationError(null);
+    setVisualNotification(null);
   };
 
   const handleTriggerUpload = () => {
@@ -185,6 +226,14 @@ export const CropDisease: React.FC = () => {
       try {
         const result = analyzeCropImage(img);
         setAnalysisResult(result);
+        setVisualNotification({
+          type: "detection_complete",
+          title: language === "hi" ? "पत्ती रोग पहचान पूर्ण" : "Leaf Diagnosis Complete",
+          message:
+            language === "hi"
+              ? `${result.titleHi} (${result.confidence}% विश्वसनीयता) - परिणाम तैयार है।`
+              : `${result.titleEn} (${result.confidence}% confidence) - diagnosis ready.`,
+        });
       } catch (err: any) {
         setValidationError(
           language === "hi"
@@ -275,6 +324,18 @@ export const CropDisease: React.FC = () => {
         tabIndex={-1}
         className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8 md:pt-10 focus:outline-none"
       >
+        {/* Visual Event Notification (Feature 7) */}
+        {visualNotification && (
+          <div className="mb-6">
+            <VisualNotificationBanner
+              type={visualNotification.type}
+              title={visualNotification.title}
+              message={visualNotification.message}
+              onDismiss={() => setVisualNotification(null)}
+            />
+          </div>
+        )}
+
         {/* Page Header */}
         <header className="mb-8 rounded-3xl bg-surface-container p-6 md:p-8 ghost-border shadow-lg">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -291,8 +352,8 @@ export const CropDisease: React.FC = () => {
               </p>
             </div>
 
-            {/* Audio Guidance Button */}
-            <div className="flex items-center gap-3">
+            {/* Audio Guidance Button & Closed Captions */}
+            <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={handleSpeechToggle}
@@ -316,9 +377,34 @@ export const CropDisease: React.FC = () => {
                   </>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={() => setIsCaptionsOpen((prev) => !prev)}
+                aria-expanded={isCaptionsOpen}
+                aria-controls="crop-audio-captions"
+                className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-surface-high hover:bg-surface-highest ghost-border px-4 py-3 text-xs md:text-sm font-semibold text-foreground transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+              >
+                <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{isCaptionsOpen ? t("captions.hideTranscript") : t("captions.showTranscript")}</span>
+              </button>
+
               <LanguageToggle />
             </div>
           </div>
+
+          {/* Audio Captions / Visual Alternative (Feature 7) */}
+          {(isCaptionsOpen || isSpeaking) && (
+            <div id="crop-audio-captions" className="mt-4">
+              <AudioCaptionsViewer
+                isPlaying={isSpeaking}
+                currentText={speechStatus || undefined}
+                transcript={language === "hi" ? cropHiTranscript : cropEnTranscript}
+                title={language === "hi" ? "फसल रोग ऑडियो मार्गदर्शिका" : "Crop Disease Guide Transcript"}
+                onClose={() => setIsCaptionsOpen(false)}
+              />
+            </div>
+          )}
 
           {/* Privacy Guarantee Banner */}
           <div className="mt-6 flex items-center gap-3 rounded-2xl bg-emerald-950/40 border border-emerald-500/20 px-4 py-3 text-xs md:text-sm text-emerald-200">
@@ -576,6 +662,18 @@ export const CropDisease: React.FC = () => {
                     <p className="mt-2 text-base text-muted-foreground leading-relaxed">
                       {language === "hi" ? analysisResult.explanationHi : analysisResult.explanationEn}
                     </p>
+                  </div>
+
+                  {/* Section Text-to-Speech (Feature 8) */}
+                  <div className="pt-1">
+                    <SectionTTSPlayer
+                      text={
+                        language === "hi"
+                          ? `${analysisResult.titleHi}। गंभीरता: ${analysisResult.severity}। विश्वसनीयता: ${analysisResult.confidence} प्रतिशत। व्याख्या: ${analysisResult.explanationHi}। अनुशंसित कदम: ${analysisResult.recommendationsHi.join("। ")}।`
+                          : `${analysisResult.titleEn}. Severity: ${analysisResult.severity}. Confidence: ${analysisResult.confidence} percent. Explanation: ${analysisResult.explanationEn}. Recommendations: ${analysisResult.recommendationsEn.join(". ")}.`
+                      }
+                      title={language === "hi" ? "जांच परिणाम सुनें" : "Listen to Diagnosis"}
+                    />
                   </div>
 
                   {/* Confidence Bar */}

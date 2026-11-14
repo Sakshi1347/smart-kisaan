@@ -622,4 +622,431 @@ export const translations: TranslationDictionary = {
   "footer.privacy": { en: "Privacy Policy", hi: "गोपनीयता नीति" },
   "footer.terms": { en: "Terms of Service", hi: "सेवा की शर्तें" },
   "footer.contact": { en: "Contact Us", hi: "संपर्क करें" },
+
+  // --- Phase 2: Features 7–12 Translations ---
+
+  // Feature 7: Deaf and Hard-of-Hearing Support (Captions, Transcripts, Visual Alerts)
+  "captions.title": { en: "Audio Captions & Text Transcript", hi: "ऑडियो सबटाइटल और लिखित प्रतिलिपि" },
+  "captions.viewTranscript": { en: "View Written Transcript", hi: "बोले गए शब्द पढ़ें (लिखित रूप)" },
+  "captions.hideTranscript": { en: "Hide Transcript", hi: "लिखित शब्द छिपाएँ" },
+  "captions.copyTranscript": { en: "Copy Text", hi: "टेक्स्ट कॉपी करें" },
+  "captions.copied": { en: "Copied to clipboard!", hi: "कॉपी हो गया!" },
+  "captions.statusPlaying": { en: "Audio playing with live subtitles", hi: "ऑडियो और सबटाइटल सक्रिय हैं" },
+  "captions.statusPaused": { en: "Audio paused", hi: "ऑडियो रुका हुआ है" },
+  "captions.visualAlternativeNotice": {
+    en: "Visual Alternative: Everything spoken is displayed here as readable text for hearing-impaired users.",
+    hi: "दृश्य विकल्प: जो कुछ भी बोला जा रहा है, वह श्रवण दिव्यांग उपयोगकर्ताओं के लिए यहाँ स्पष्ट लिखा हुआ है।",
+  },
+  "captions.liveSpokenText": { en: "Currently speaking:", hi: "वर्तमान में बोला जा रहा है:" },
+
+  // Visual Event Notifications (Feature 7)
+  "notify.uploadSuccess": { en: "Leaf image selected successfully", hi: "पत्ती की तस्वीर सफलतापूर्वक चुनी गई" },
+  "notify.detectionComplete": { en: "Crop leaf analysis completed", hi: "फसल पत्ती का विश्लेषण पूरा हो गया" },
+  "notify.eligibilityComplete": { en: "Eligibility evaluation completed", hi: "पात्रता मूल्यांकन सफलतापूर्वक पूरा हुआ" },
+  "notify.formSaved": { en: "Profile details saved successfully", hi: "प्रोफ़ाइल विवरण सफलतापूर्वक सुरक्षित हो गया" },
+  "notify.dossierReady": { en: "PDF Dossier generated successfully", hi: "आवेदन सारांश पीडीएफ तैयार हो गई है" },
+  "notify.dismiss": { en: "Dismiss notice", hi: "सूचना हटाएँ" },
+
+  // Feature 8: Blind and Visually Impaired Support (Section TTS Player)
+  "tts.listen": { en: "Listen to this information", hi: "यह जानकारी बोलकर सुनें" },
+  "tts.listenSection": { en: "Listen to section", hi: "यह भाग सुनें" },
+  "tts.pause": { en: "Pause audio", hi: "आवाज़ रोकें" },
+  "tts.resume": { en: "Resume audio", hi: "आवाज़ फिर से चलाएँ" },
+  "tts.stop": { en: "Stop audio", hi: "आवाज़ बंद करें" },
+  "tts.playing": { en: "Reading aloud...", hi: "बोलकर सुनाया जा रहा है..." },
+  "tts.paused": { en: "Speech paused", hi: "आवाज़ रुकी हुई है" },
+  "tts.stopped": { en: "Audio stopped", hi: "आवाज़ बंद है" },
+  "tts.speed": { en: "Reading speed", hi: "पढ़ने की गति" },
+  "tts.rateNormal": { en: "Normal speed (1.0x)", hi: "सामान्य गति (1.0x)" },
+  "tts.rateSlow": { en: "Calm speed (0.85x)", hi: "धीमी गति (0.85x)" },
+  "tts.audioNotSupported": {
+    en: "Speech synthesis is not supported on this browser.",
+    hi: "इस ब्राउज़र में बोलने की सुविधा उपलब्ध नहीं है।",
+  },
+
+  // Feature 9: Voice Input and Speech-to-Text
+  "voiceInput.start": { en: "Speak to search (Voice input)", hi: "बोलकर खोजें (माइक से बोलें)" },
+  "voiceInput.stop": { en: "Stop voice recording", hi: "माइक बंद करें" },
+  "voiceInput.listening": { en: "Listening... Please speak now", hi: "सुन रहे हैं... कृपया अब बोलें" },
+  "voiceInput.processing": { en: "Converting voice to text...", hi: "आवाज़ को शब्दों में बदला जा रहा है..." },
+  "voiceInput.speakNow": { en: "Listening to your voice", hi: "आपकी आवाज़ सुनी जा रही है" },
+  "voiceInput.permissionDenied": {
+    en: "Microphone access was denied. Please allow microphone permissions in your browser or type manually.",
+    hi: "माइक्रोफ़ोन की अनुमति अस्वीकृत है। कृपया ब्राउज़र में अनुमति दें या लिखकर खोजें।",
+  },
+  "voiceInput.notSupported": {
+    en: "Voice recognition is not supported in this browser. Please type your query.",
+    hi: "इस ब्राउज़र में आवाज़ पहचान समर्थित नहीं है। कृपया लिखकर खोजें।",
+  },
+  "voiceInput.noSpeech": {
+    en: "No voice was detected. Please try speaking again or type manually.",
+    hi: "कोई आवाज़ नहीं सुनाई दी। कृपया दोबारा बोलें या कीबोर्ड से टाइप करें।",
+  },
+  "voiceInput.error": {
+    en: "Voice input encountered an error. You can type using your keyboard.",
+    hi: "आवाज़ इनपुट में त्रुटि हुई। आप कीबोर्ड से टाइप कर सकते हैं।",
+  },
+  "voiceInput.manualAlternative": {
+    en: "Manual typing is always available as an alternative.",
+    hi: "कीबोर्ड से लिखकर खोजना हमेशा उपलब्ध है।",
+  },
+  "voiceInput.reviewText": {
+    en: "You can review and edit recognized text below before submitting:",
+    hi: "आप खोज करने से पहले नीचे दिए गए शब्दों को बदल या संपादित कर सकते हैं:",
+  },
+
+  // Feature 10: Illiteracy and Low-Literacy Support (Pictorial Guidance & Step Wizard)
+  "wizard.launchWizard": { en: "Interactive Farmer Guide (Step-by-Step)", hi: "सरल किसान मार्गदर्शिका (चरण-दर-चरण)" },
+  "wizard.title": { en: "Step-by-Step Guide for Farmers", hi: "किसानों के लिए सरल चरण-दर-चरण मार्गदर्शिका" },
+  "wizard.subtitle": {
+    en: "Simple picture-guided walkthrough explaining how to use all Smart Kisaan features.",
+    hi: "चित्रों और आवाज़ के साथ आसान मार्गदर्शिका — स्मार्ट किसान की सभी सुविधाएँ समझें।",
+  },
+  "wizard.stepOf": { en: "Step {current} of {total}", hi: "चरण {current} / {total}" },
+  "wizard.next": { en: "Next Step", hi: "अगला चरण" },
+  "wizard.prev": { en: "Previous Step", hi: "पिछला चरण" },
+  "wizard.finish": { en: "Close Guide", hi: "गाइड समाप्त करें" },
+  "wizard.openFeature": { en: "Go to this Feature", hi: "सीधे इस सेवा पर जाएँ" },
+
+  "wizard.step1Title": { en: "1. Find Government Schemes", hi: "1. सरकारी योजना खोजना" },
+  "wizard.step1Desc": {
+    en: "Browse verified schemes like PM-Kisan, Crop Insurance (PMFBY), and Solar Pumps (KUSUM). Tap on any card to read details.",
+    hi: "पीएम-किसान, फसल बीमा और सोलर पंप जैसी सरकारी योजनाएँ देखें। विवरण जानने के लिए किसी भी कार्ड पर टैप करें।",
+  },
+  "wizard.step1Action": { en: "Explore Schemes", hi: "योजनाएँ देखें" },
+
+  "wizard.step2Title": { en: "2. Check Your Scheme Eligibility", hi: "2. योजना की पात्रता जाँचना" },
+  "wizard.step2Desc": {
+    en: "Answer simple questions about your land size and state to find out if a scheme fits your farm.",
+    hi: "अपनी ज़मीन और राज्य से जुड़े आसान सवालों के जवाब देकर जानें कि आप योजना के पात्र हैं या नहीं।",
+  },
+  "wizard.step2Action": { en: "Check Eligibility", hi: "पात्रता जाँचें" },
+
+  "wizard.step3Title": { en: "3. Prepare Required Documents", hi: "3. ज़रूरी सरकारी कागज़ात समझना" },
+  "wizard.step3Desc": {
+    en: "Keep your Aadhaar card, Land Record (Khatauni/Khasra), and Bank Passbook ready. Use our checklist so no paper is missed.",
+    hi: "आधार कार्ड, ज़मीन के कागज़ (खसरा/खतौनी) और बैंक पासबुक तैयार रखें। चेकलिस्ट से टिक करें ताकि कोई कागज़ न छूटे।",
+  },
+  "wizard.step3Action": { en: "View Checklist", hi: "कागज़ात चेकलिस्ट खोलें" },
+
+  "wizard.step4Title": { en: "4. Photograph Crop Leaf for Health Check", hi: "4. पत्ती की फोटो से रोग पहचानना" },
+  "wizard.step4Desc": {
+    en: "Take a clear picture of any yellowing or spotted crop leaf using your mobile camera or upload from gallery.",
+    hi: "खराब या पीली पत्ती की अपने मोबाइल कैमरे से साफ़ फोटो लें या गैलरी से अपलोड करें।",
+  },
+  "wizard.step4Action": { en: "Open Crop Doctor", hi: "फसल जाँच खोलें" },
+
+  "wizard.step5Title": { en: "5. Understand Disease Result & Remedies", hi: "5. रोग का परिणाम और जैविक उपचार" },
+  "wizard.step5Desc": {
+    en: "Read simple organic remedies like Neem Oil spray or consult the toll-free Kisan Helpline 1800-180-1551.",
+    hi: "नीम तेल जैसे आसान जैविक उपचार जानें या टोल-फ्री किसान हेल्पलाइन 1800-180-1551 पर सलाह लें।",
+  },
+  "wizard.step5Action": { en: "Understand Diagnosis", hi: "उपचार जानकारी समझें" },
+
+  "wizard.step6Title": { en: "6. Download PDF Application Dossier", hi: "6. आवेदन सारांश पीडीएफ डाउनलोड करना" },
+  "wizard.step6Desc": {
+    en: "Download a ready-to-print PDF dossier with your verified checklist and scheme links to take to your local CSC center.",
+    hi: "अपनी चेकलिस्ट और योजना की जानकारी वाली एक साफ़ पीडीएफ डाउनलोड करें और नज़दीकी सीएससी (CSC) सेंटर ले जाएँ।",
+  },
+  "wizard.step6Action": { en: "Prepare Dossier", hi: "पीडीएफ सारांश बनाएँ" },
+
+  // Feature 11: Mobility & Speech Accessibility
+  "mobility.keyboardNavTitle": { en: "Keyboard and Motor Accessibility", hi: "कीबोर्ड और मोटर सुगमता" },
+  "mobility.keyboardNavDesc": {
+    en: "All controls have large 48px touch targets, visible focus borders, and can be operated entirely with Tab, Enter, Space, and Escape.",
+    hi: "सभी बटन 48px के बड़े आकार, स्पष्ट बॉर्डर के साथ हैं और इन्हें Tab, Enter, Space और Escape से आसानी से चलाया जा सकता है।",
+  },
+  "mobility.noDragDrop": {
+    en: "No mouse dragging required: click or press Enter on any file button to select files.",
+    hi: "माउस ड्रैग की ज़रूरत नहीं: फ़ाइल चुनने के लिए सीधे बटन दबाएँ।",
+  },
+  "mobility.noTimeLimits": {
+    en: "No countdown timers: you can take as much time as needed to read and complete forms.",
+    hi: "कोई समय सीमा नहीं: आप आराम से बिना किसी जल्दबाज़ी के जानकारी पढ़ और भर सकते हैं।",
+  },
+
+  // Feature 12: Document Assistance and PDF Dossier
+  "docAssist.guideHeading": { en: "Farmer Document Guide & Preparation", hi: "किसान दस्तावेज़ मार्गदर्शिका एवं तैयारी" },
+  "docAssist.guideSubtitle": {
+    en: "Learn what common farm documents mean, why they are required for schemes, and how to obtain them.",
+    hi: "जानें कि सरकारी योजनाओं में कौन से कागज़ात लगते हैं, उनकी क्या ज़रूरत है और वे कहाँ से मिलते हैं।",
+  },
+  "docAssist.commonDocsTitle": { en: "Key Documents Explained", hi: "प्रमुख सरकारी कागज़ात की सरल व्याख्या" },
+  "docAssist.howToGet": { en: "How and where to obtain:", hi: "कहाँ और कैसे प्राप्त करें:" },
+  "docAssist.whyNeeded": { en: "Why this document is required:", hi: "यह दस्तावेज़ क्यों आवश्यक है:" },
+  "docAssist.uploadFile": { en: "Select Document File (Optional Local Check)", hi: "दस्तावेज़ फ़ाइल चुनें (स्थानीय जाँच)" },
+  "docAssist.removeFile": { en: "Remove File", hi: "फ़ाइल हटाएँ" },
+  "docAssist.fileSelected": { en: "File selected:", hi: "चुनी गई फ़ाइल:" },
+  "docAssist.fileValid": { en: "Valid document file (Local check passed)", hi: "मान्य फ़ाइल (स्थानीय जाँच सफल)" },
+  "docAssist.fileInvalidType": {
+    en: "Invalid file type. Please select a JPG, PNG, WEBP, or PDF document.",
+    hi: "अमान्य फ़ाइल प्रकार। कृपया JPG, PNG, WEBP या PDF फ़ाइल चुनें।",
+  },
+  "docAssist.fileTooLarge": {
+    en: "File is too large (exceeds 5 MB). Please select a smaller document file.",
+    hi: "फ़ाइल का आकार 5 MB से अधिक है (फ़ाइल बहुत बड़ी है)। कृपया छोटी फ़ाइल चुनें।",
+  },
+  "docAssist.localPrivacyNotice": {
+    en: "Privacy Guarantee: Selected document files are validated locally inside your browser and are NEVER uploaded to any external server.",
+    hi: "गोपनीयता सुरक्षा: चुनी गई फ़ाइलें आपके ब्राउज़र में ही जांची जाती हैं और कभी भी किसी बाहरी सर्वर पर नहीं भेजी जाती हैं।",
+  },
+
+  // PDF Dossier Export & Review Dialog (Feature 12)
+  "dossier.reviewTitle": { en: "Application Dossier Summary (PDF Preview)", hi: "आवेदन सारांश पूर्वावलोकन (पीडीएफ)" },
+  "dossier.reviewSubtitle": {
+    en: "Review your scheme checklist, eligibility result, and preparation notes before downloading the PDF.",
+    hi: "पीडीएफ डाउनलोड करने से पहले अपनी योजना चेकलिस्ट, पात्रता परिणाम और तैयारी नोट की समीक्षा करें।",
+  },
+  "dossier.downloadPdfBtn": { en: "Download PDF Dossier", hi: "आवेदन सारांश पीडीएफ डाउनलोड करें" },
+  "dossier.generating": { en: "Generating Clean PDF...", hi: "पीडीएफ तैयार हो रही है..." },
+  "dossier.disclaimerHeading": { en: "Preparation Aid Notice", hi: "तैयारी सहायता सूचना" },
+  "dossier.disclaimerText": {
+    en: "This dossier is generated as a personal preparation aid to help you organize documents. It is NOT an official government approval or application submission.",
+    hi: "यह दस्तावेज़ सारांश केवल आपकी कागज़ात तैयारी में मदद के लिए है। यह कोई आधिकारिक सरकारी स्वीकृति या आवेदन पत्र नहीं है।",
+  },
+  "dossier.readyDocs": { en: "Ready / Verified Documents:", hi: "तैयार / उपलब्ध कागज़ात:" },
+  "dossier.pendingDocs": { en: "Pending Documents to Arrange:", hi: "बाकी बचे कागज़ात (जो जुटाने हैं):" },
+  "dossier.schemeDetailsSection": { en: "Scheme Details & Benefits", hi: "योजना का विवरण एवं लाभ" },
+  "dossier.officialLink": { en: "Official Portal:", hi: "आधिकारिक पोर्टल लिंक:" },
+  "dossier.helpline": { en: "Kisan Support Helpline:", hi: "किसान सहायता हेल्पलाइन:" },
+  "dossier.generatedOn": { en: "Generated on:", hi: "तैयार किया गया दिनांक:" },
+
+  // Authentication & Returning Farmers
+  "auth.signIn": { en: "Sign In", hi: "साइन इन करें" },
+  "auth.welcomeBack": { en: "Welcome Back", hi: "पुनः स्वागत है" },
+  "auth.join": { en: "Join Smart Kisaan", hi: "स्मार्ट किसान से जुड़ें" },
+  "auth.signInDesc": { en: "Sign in to access your farmer account", hi: "अपने किसान खाते में साइन इन करें" },
+  "auth.signUpDesc": { en: "Create your farmer account", hi: "अपना किसान खाता बनाएँ" },
+  "auth.createAccount": { en: "Create Account", hi: "खाता बनाएँ" },
+  "auth.email": { en: "Email", hi: "ईमेल" },
+  "auth.password": { en: "Password", hi: "पासवर्ड" },
+  "auth.fullName": { en: "Full Name", hi: "पूरा नाम" },
+  "auth.noAccount": { en: "Don't have an account?", hi: "खाता नहीं है?" },
+  "auth.haveAccount": { en: "Already have an account?", hi: "पहले से खाता है?" },
+  "auth.signUp": { en: "Sign Up", hi: "साइन अप करें" },
+
+  // Accessible Farmer Registration & Personalized Setup
+  "reg.bannerTitle": {
+    en: "New Farmer? Start Here: Accessible Registration",
+    hi: "नए किसान? यहाँ से शुरू करें: सुगम पंजीकरण",
+  },
+  "reg.bannerSubtitle": {
+    en: "Select your preferred assistance options so Smart Kisaan automatically adapts to your visual, hearing, reading, or physical needs.",
+    hi: "अपनी आवश्यकता अनुसार सहायता विकल्प चुनें ताकि स्मार्ट किसान आपके देखने, सुनने, पढ़ने या चलाने के अनुकूल काम करे।",
+  },
+  "reg.startBtn": { en: "Start Accessible Registration", hi: "सुगम पंजीकरण शुरू करें" },
+  "reg.alreadyRegistered": { en: "Already registered? Sign In", hi: "पहले से पंजीकृत हैं? साइन इन करें" },
+  "reg.pageTitle": { en: "Accessible Farmer Registration", hi: "सुगम किसान पंजीकरण" },
+  "reg.pageSubtitle": {
+    en: "Tell us how you prefer to interact so we can set up the application for you.",
+    hi: "हमें बताएं कि आप इस ऐप को कैसे चलाना चाहते हैं ताकि हम इसे आपके लिए अनुकूल बना सकें।",
+  },
+  "reg.stepIndicator": { en: "Step {current} of {total}", hi: "चरण {current} / {total}" },
+
+  // Steps Titles
+  "reg.step1Title": { en: "1. Basic Information", hi: "1. सामान्य जानकारी" },
+  "reg.step1Desc": {
+    en: "Enter your name, preferred language, and mobile number. You can speak or type your name.",
+    hi: "अपना नाम, पसंदीदा भाषा और मोबाइल नंबर दर्ज करें। आप नाम बोलकर या लिखकर भर सकते हैं।",
+  },
+  "reg.step2Title": { en: "2. Assistance Requirements", hi: "2. सहायता आवश्यकताएँ" },
+  "reg.step2Desc": {
+    en: "What kind of assistance would make this application easier for you to use? You can select multiple options.",
+    hi: "इस ऐप को आसान बनाने के लिए आपको किस प्रकार की सहायता चाहिए? आप एक से अधिक विकल्प चुन सकते हैं।",
+  },
+  "reg.step3Title": { en: "3. Preferred Interaction Method", hi: "3. ऐप चलाने का पसंदीदा तरीका" },
+  "reg.step3Desc": {
+    en: "Choose the main way you prefer to interact with the application.",
+    hi: "ऐप चलाने का अपना मुख्य पसंदीदा तरीका चुनें।",
+  },
+  "reg.step4Title": { en: "4. Review & Automatic Setup", hi: "4. समीक्षा एवं स्वतः सेटिंग्स" },
+  "reg.step4Desc": {
+    en: "Review your details and see how Smart Kisaan will automatically configure its interface for you.",
+    hi: "अपनी जानकारी देखें और जानें कि स्मार्ट किसान आपके लिए कौन-सी सेटिंग्स स्वतः चालू करेगा।",
+  },
+
+  // Basic Info Fields
+  "reg.nameLabel": { en: "Farmer's Full Name", hi: "किसान का पूरा नाम" },
+  "reg.namePlaceholder": { en: "Enter farmer's name", hi: "किसान का नाम लिखें" },
+  "reg.speakName": { en: "Speak Name", hi: "नाम बोलें" },
+  "reg.languageLabel": { en: "Preferred Language", hi: "पसंदीदा भाषा" },
+  "reg.mobileLabel": { en: "Mobile Number", hi: "मोबाइल नंबर" },
+  "reg.mobilePlaceholder": { en: "10-digit mobile number", hi: "10 अंकों का मोबाइल नंबर" },
+  "reg.stateLabel": { en: "State (Optional)", hi: "राज्य (वैकल्पिक)" },
+  "reg.districtLabel": { en: "District (Optional)", hi: "ज़िला (वैकल्पिक)" },
+  "reg.statePlaceholder": { en: "e.g. Uttar Pradesh, Bihar, Punjab", hi: "उदा. उत्तर प्रदेश, बिहार, पंजाब" },
+  "reg.districtPlaceholder": { en: "e.g. Varanasi, Patna, Ludhiana", hi: "उदा. वाराणसी, पटना, लुधियाना" },
+
+  // Assisted Registration
+  "reg.assistedOption": {
+    en: "Someone is helping me complete this registration (Assisted Registration)",
+    hi: "कोई मेरी यह फ़ॉर्म भरने में सहायता कर रहा है (सहायक पंजीकरण)",
+  },
+  "reg.assistantName": { en: "Assistant / Facilitator's Name", hi: "सहायक का नाम" },
+  "reg.assistantNamePlaceholder": { en: "Name of family member or volunteer", hi: "सहायक या स्वयंसेवक का नाम" },
+  "reg.assistantRole": { en: "Assistant's Relation or Role", hi: "सहायक का संबंध या पद" },
+  "reg.assistantRolePlaceholder": { en: "e.g. Son, Daughter, CSC VLE, Krishi Mitra", hi: "उदा. बेटा, बेटी, सीएससी संचालक, कृषि मित्र" },
+
+  // Assistance Categories & Options
+  "reg.assistancePrompt": {
+    en: "What kind of assistance would make this application easier for you to use?",
+    hi: "इस ऐप को आपके लिए आसान बनाने हेतु आपको किस प्रकार की सहायता चाहिए?",
+  },
+  "reg.noMedicalNotice": {
+    en: "Select any assistance options that help you. No medical diagnosis or proof is required.",
+    hi: "अपनी सुविधा अनुसार विकल्प चुनें। किसी मेडिकल प्रमाण या कागज़ की आवश्यकता नहीं है।",
+  },
+
+  // Category A: Hearing
+  "reg.catHearing": { en: "A. Hearing Assistance", hi: "क. श्रवण (सुनने) की सहायता" },
+  "reg.opt_hearing_none": { en: "I cannot hear audio", hi: "मुझे आवाज़ बिल्कुल सुनाई नहीं देती" },
+  "reg.opt_hearing_difficulty": { en: "I have difficulty hearing", hi: "मुझे सुनने में कठिनाई होती है" },
+  "reg.opt_hearing_visual_cues": {
+    en: "I need text instructions and visual notifications",
+    hi: "मुझे लिखित निर्देश और दृश्य सूचनाएँ (Visual Alerts) चाहिए",
+  },
+
+  // Category B: Visual
+  "reg.catVisual": { en: "B. Visual Assistance", hi: "ख. दृष्टि (देखने) की सहायता" },
+  "reg.opt_visual_blind": { en: "I cannot see the screen", hi: "मैं स्क्रीन नहीं देख सकता/सकती" },
+  "reg.opt_visual_low_vision": { en: "I have difficulty seeing small text", hi: "मुझे छोटे अक्षर देखने में परेशानी होती है" },
+  "reg.opt_visual_tts": { en: "I need audio guidance", hi: "मुझे बोलकर समझाने वाली आवाज़ चाहिए" },
+  "reg.opt_visual_contrast": { en: "I need larger text and better contrast", hi: "मुझे बड़े अक्षर और गहरा कंट्रास्ट चाहिए" },
+
+  // Category C: Reading
+  "reg.catReading": { en: "C. Reading Assistance", hi: "ग. पठन एवं साक्षरता सहायता" },
+  "reg.opt_reading_illiterate": { en: "I cannot read", hi: "मैं पढ़ नहीं सकता/सकती" },
+  "reg.opt_reading_difficulty": { en: "I find reading difficult", hi: "मुझे पढ़ने में कठिनाई होती है" },
+  "reg.opt_reading_pictures": { en: "I prefer pictures and symbols", hi: "मुझे चित्रों और प्रतीकों से समझना आसान लगता है" },
+  "reg.opt_reading_simple_hindi": { en: "I prefer simple Hindi instructions", hi: "मुझे सरल बोलचाल वाली हिंदी में निर्देश चाहिए" },
+  "reg.opt_reading_spoken": { en: "I need spoken explanations", hi: "मुझे बोलकर समझाई गई बातें चाहिए" },
+
+  // Category D: Voice & Speech
+  "reg.catSpeech": { en: "D. Voice and Speech Assistance", hi: "घ. आवाज़ एवं बोलने की सहायता" },
+  "reg.opt_speech_prefer_voice": { en: "I prefer speaking instead of typing", hi: "मैं लिखने के बजाय बोलकर बताना पसंद करता/करती हूँ" },
+  "reg.opt_speech_difficulty": { en: "I have difficulty speaking", hi: "मुझे बोलने में कठिनाई होती है" },
+  "reg.opt_speech_prefer_text": { en: "I prefer typing or selecting options", hi: "मैं लिखकर या सीधे विकल्प दबाकर काम करना पसंद करता/करती हूँ" },
+
+  // Category E: Physical
+  "reg.catPhysical": { en: "E. Physical Interaction Assistance", hi: "ङ. शारीरिक एवं मोटर सुगमता सहायता" },
+  "reg.opt_motor_difficulty": { en: "I have difficulty using a mouse or touchscreen", hi: "मुझे माउस या स्क्रीन छूने में कठिनाई होती है" },
+  "reg.opt_motor_keyboard": { en: "I prefer keyboard navigation", hi: "मैं कीबोर्ड से नेविगेट करना पसंद करता/करती हूँ" },
+  "reg.opt_motor_large_buttons": { en: "I need large and easily accessible buttons", hi: "मुझे बड़े और आसानी से दबने वाले बटन चाहिए" },
+
+  // Preferred Interaction Methods
+  "reg.preferredMethodPrompt": {
+    en: "How do you prefer to use the application?",
+    hi: "आप इस ऐप को कैसे चलाना पसंद करते हैं?",
+  },
+  "reg.method_listen_audio": { en: "Listen to instructions", hi: "आवाज़ से निर्देश सुनना" },
+  "reg.method_speak_voice": { en: "Speak instead of typing", hi: "लिखने की जगह बोलकर बताना" },
+  "reg.method_view_pictures": { en: "View pictures and illustrations", hi: "चित्रों और प्रतीकों से समझना" },
+  "reg.method_read_simple_text": { en: "Read simple text", hi: "सरल लिखावट पढ़ना" },
+  "reg.method_large_buttons": { en: "Use large buttons and controls", hi: "बड़े बटन और आसान नियंत्रण" },
+  "reg.method_keyboard_nav": { en: "Use keyboard navigation", hi: "कीबोर्ड की मदद से चलाना" },
+  "reg.method_assisted_help": { en: "Get help from another person", hi: "किसी अन्य व्यक्ति की मदद लेना" },
+
+  // Navigation & Review
+  "reg.btnNext": { en: "Continue to Next Step", hi: "अगले चरण पर जाएँ" },
+  "reg.btnBack": { en: "Back", hi: "पीछे" },
+  "reg.btnComplete": { en: "Complete Registration & Go to Dashboard", hi: "पंजीकरण पूरा करें और डैशबोर्ड पर जाएँ" },
+  "reg.autoConfigSummary": { en: "Automatic Accommodations Configured for You:", hi: "आपके लिए स्वतः चालू की जाने वाली सेटिंग्स:" },
+  "reg.settingLargeText": { en: "Large / Extra Large Text enabled", hi: "बड़े अक्षर सक्रिय" },
+  "reg.settingHighContrast": { en: "High Contrast view enabled", hi: "उच्च कंट्रास्ट सक्रिय" },
+  "reg.settingVisualCues": { en: "Visual notifications and closed captions active", hi: "दृश्य सूचनाएँ और कैप्शन सक्रिय" },
+  "reg.settingAudioTTS": { en: "Audio guidance and screen reader support ready", hi: "बोलकर समझाने वाली आवाज़ तैयार" },
+  "reg.settingPictorial": { en: "Picture-based navigation and guided steps active", hi: "चित्र-आधारित नेविगेशन और आसान चरण सक्रिय" },
+  "reg.settingVoiceInput": { en: "Voice search and microphone input ready", hi: "बोलकर खोजने का विकल्प तैयार" },
+  "reg.settingLargeButtons": { en: "Extra-large 48px+ touch controls enabled", hi: "अति-बड़े 48px+ बटन सक्रिय" },
+  "reg.settingAssistedMode": { en: "Assisted session logged with helper details", hi: "सहायक विवरण के साथ सत्र दर्ज" },
+
+  // Dashboard & Personalized Experience
+  "dash.personalizedTitle": { en: "Farmer Personalized Dashboard", hi: "व्यक्तिगत किसान डैशबोर्ड" },
+  "dash.namaste": { en: "Namaste", hi: "नमस्ते" },
+  "dash.activeAccommodations": { en: "Your Active Accommodations:", hi: "आपकी सक्रिय सुगमता सेटिंग्स:" },
+  "dash.editPreferences": { en: "Update Accessibility Preferences", hi: "सुगमता सेटिंग्स बदलें" },
+  "dash.switchUser": { en: "Switch / Log Out Farmer", hi: "लॉग आउट / दूसरा किसान चुनें" },
+  "dash.assistedNotice": { en: "Assisted Registration: Assisted by", hi: "सहायक पंजीकरण: सहायता की गई द्वारा" },
+  "dash.coreModulesTitle": { en: "All Essential Farm Services", hi: "मुख्य कृषि सेवाएं" },
+  "dash.schemesCard": { en: "Government Schemes", hi: "सरकारी योजनाएँ" },
+  "dash.schemesCardDesc": { en: "Search & view verified central and state agriculture schemes", hi: "केंद्र व राज्य सरकार की कृषि योजनाएँ देखें" },
+  "dash.eligibilityCard": { en: "Check Eligibility", hi: "पात्रता जाँचें" },
+  "dash.eligibilityCardDesc": { en: "Answer simple questions to see which schemes fit your farm", hi: "अपनी ज़मीन और फसल अनुसार पात्रता देखें" },
+  "dash.documentsCard": { en: "Required Documents", hi: "ज़रूरी कागज़ात" },
+  "dash.documentsCardDesc": { en: "Know which papers like Aadhaar, Khasra, or Passbook you need", hi: "आधार, खसरा, पासबुक आदि कागज़ात की सूची" },
+  "dash.cropHealthCard": { en: "Crop Disease Detection", hi: "फसल रोग जाँच" },
+  "dash.cropHealthCardDesc": { en: "Take photo of leaf to screen disease symptoms locally", hi: "पत्ती की फोटो से रोग पहचानें और जैविक उपचार जानें" },
+  "dash.dossierCard": { en: "Document Guide & PDF Dossier", hi: "दस्तावेज़ गाइड एवं पीडीएफ" },
+  "dash.dossierCardDesc": { en: "Validate local documents and export ready-to-print application dossier", hi: "कागज़ात जाँचें और सीएससी केंद्र हेतु पीडीएफ तैयार करें" },
+  "dash.helpCard": { en: "Help & Kisan Helpline", hi: "सहायता एवं किसान हेल्पलाइन" },
+  "dash.helpCardDesc": { en: "Call toll-free 1800-180-1551 or view accessible how-to guides", hi: "टोल-फ्री 1800-180-1551 पर सलाह लें या निर्देश देखें" },
+  "dash.aiNews": { en: "Agriculture News & Government Advisories", hi: "कृषि समाचार एवं सरकारी दिशा-निर्देश" },
+  "dash.news1": {
+    en: "PM-KISAN: Beneficiaries can verify their e-KYC status and Aadhaar bank link at the nearest CSC center.",
+    hi: "पीएम-किसान: लाभार्थी अपने बैंक खाते की ई-केवाईसी स्थिति व आधार लिंकिंग निकटतम सीएससी केंद्र से सत्यापित करें।",
+  },
+  "dash.news2": {
+    en: "PM Fasal Bima Yojana: Kharif crop insurance enrollment window is active with 2% nominal farmer premium.",
+    hi: "प्रधानमंत्री फसल बीमा योजना: खरीफ फसलों के बीमा हेतु नामांकन चालू है (केवल 2% रियायती किसान प्रीमियम)।",
+  },
+  "dash.news3": {
+    en: "Kisan Credit Card (KCC): Concessional 4% crop loan facility available for all small and marginal farmers.",
+    hi: "किसान क्रेडिट कार्ड (KCC): सभी छोटे व सीमांत किसानों के लिए 4% रियायती ब्याज दर पर फसली ऋण सुविधा उपलब्ध।",
+  },
+
+  // Assisted Government Scheme Application Form Filling
+  "apply.pageTitle": { en: "Apply for Government Scheme", hi: "सरकारी योजना के लिए आवेदन" },
+  "apply.modeChoiceTitle": { en: "How would you like to fill this application?", hi: "आप यह आवेदन कैसे भरना चाहते हैं?" },
+  "apply.modeChoiceSubtitle": {
+    en: "Choose the method that feels most comfortable for you.",
+    hi: "अपनी सुविधा अनुसार सबसे आसान तरीका चुनें।",
+  },
+  "apply.assistedModeTitle": { en: "Assisted Walkthrough (Recommended)", hi: "सहायक माध्यम (स्मार्ट किसान सुझाव)" },
+  "apply.assistedModeDesc": {
+    en: "Smart Kisaan asks one simple question at a time. Speak, type, or pick choices. We fill the official form for you.",
+    hi: "स्मार्ट किसान एक-एक सरल सवाल पूछेगा। आप बोलकर या चुनकर जवाब दें, फ़ॉर्म हम अपने आप भरेंगे।",
+  },
+  "apply.manualModeTitle": { en: "Standard Form", hi: "सामान्य फ़ॉर्म" },
+  "apply.manualModeDesc": {
+    en: "View and fill all official government form fields directly on a single page.",
+    hi: "एक ही पेज पर सभी सरकारी फ़ॉर्म बॉक्स खुद देखकर सीधे भरें।",
+  },
+  "apply.questionProgress": { en: "Question {current} of {total}", hi: "प्रश्न {current} / {total}" },
+  "apply.listenQuestion": { en: "Listen to Question", hi: "सवाल सुनें" },
+  "apply.speakAnswer": { en: "Speak Answer", hi: "बोलकर उत्तर दें" },
+  "apply.listening": { en: "Listening... Speak now", hi: "सुन रहे हैं... बोलिए" },
+  "apply.recognizedText": { en: "Speech recognized:", hi: "पहचानी गई आवाज़:" },
+  "apply.prefilledNotice": { en: "Pre-filled from your farmer profile (you can edit anytime)", hi: "आपकी प्रोफ़ाइल से स्वतः भरा गया (आप कभी भी बदल सकते हैं)" },
+  "apply.whyNeeded": { en: "Why this field is required:", hi: "यह जानकारी क्यों ज़रूरी है:" },
+  "apply.example": { en: "Example:", hi: "उदाहरण:" },
+  "apply.mandatory": { en: "Required Field", hi: "अनिवार्य जानकारी" },
+  "apply.optional": { en: "Optional (can skip)", hi: "वैकल्पिक (छोड़ सकते हैं)" },
+  "apply.skipBtn": { en: "Skip Question", hi: "यह सवाल छोड़ें" },
+  "apply.nextBtn": { en: "Confirm & Next", hi: "पुष्टि करें और आगे बढ़ें" },
+  "apply.prevBtn": { en: "Previous Question", hi: "पिछला प्रश्न" },
+  "apply.saveDraft": { en: "Save Application Draft", hi: "ड्राफ्ट सहेजें" },
+  "apply.draftSaved": { en: "Application draft saved safely on your device.", hi: "आवेदन ड्राफ्ट आपके डिवाइस पर सुरक्षित सहेजा गया।" },
+  "apply.reviewTitle": { en: "Application Review & Confirmation", hi: "आवेदन समीक्षा एवं अंतिम पुष्टि" },
+  "apply.reviewSubtitle": {
+    en: "Review all auto-filled government fields before final confirmation.",
+    hi: "अंतिम पुष्टि से पहले सभी स्वतः भरे गए सरकारी बॉक्स की जाँच करें।",
+  },
+  "apply.editField": { en: "Edit", hi: "बदलें" },
+  "apply.missingRequired": { en: "Missing Mandatory Field", hi: "अनिवार्य जानकारी छूटी हुई है" },
+  "apply.allFieldsValid": { en: "All required government fields are filled properly.", hi: "सभी आवश्यक सरकारी बॉक्स सही भर दिए गए हैं।" },
+  "apply.attachedDocs": { en: "Attached Documents", hi: "संलग्न दस्तावेज़" },
+  "apply.uploadDoc": { en: "Upload Document", hi: "दस्तावेज़ अपलोड करें" },
+  "apply.docUploaded": { en: "Document Attached (Ready for submission)", hi: "दस्तावेज़ संलग्न (तैयार)" },
+  "apply.docMissing": { en: "Document Not Attached Yet", hi: "दस्तावेज़ अभी अपलोड नहीं है" },
+  "apply.confirmationCheckbox": {
+    en: "I confirm that all details provided in this application are accurate and complete to the best of my knowledge.",
+    hi: "मैं पुष्टि करता हूँ कि इस आवेदन में दी गई सभी जानकारी मेरी जानकारी के अनुसार सत्य और पूर्ण है।",
+  },
+  "apply.submitBtn": { en: "Confirm & Prepare Official Application", hi: "पुष्टि करें एवं आवेदन सारांश तैयार करें" },
+  "apply.downloadFilledPdf": { en: "Download Filled Government Form (PDF)", hi: "भरा हुआ सरकारी आवेदन (पीडीएफ) डाउनलोड करें" },
+  "apply.openOfficialPortal": { en: "Open Official Government Portal", hi: "आधिकारिक सरकारी पोर्टल खोलें" },
+  "apply.submissionNotice": {
+    en: "Official Submission Notice: Smart Kisaan prepares your verified application package. Final official government enrollment requires e-KYC authentication on the official portal or your local CSC center.",
+    hi: "आधिकारिक प्रस्तुति सूचना: स्मार्ट किसान आपका भरा हुआ आवेदन पैकेज तैयार करता है। सरकारी रिकॉर्ड में अंतिम पंजीकरण आधिकारिक पोर्टल या नज़दीकी सीएससी केंद्र पर ई-केवाईसी द्वारा होता है।",
+  },
 };

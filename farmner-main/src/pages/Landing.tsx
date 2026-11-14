@@ -12,21 +12,38 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
+  UserPlus,
+  ArrowRight,
+  HeartHandshake,
+  LayoutDashboard,
+  Settings2,
 } from "lucide-react";
 import Footer from "@/components/Footer";
 import LanguageToggle from "@/components/LanguageToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useAccessibility } from "@/contexts/AccessibilityContext";
 import {
   speakSmartKisaanAudio,
   stopSpeech,
   isSpeechSynthesisSupported,
 } from "@/lib/speechSynthesisHelper";
+import { AudioCaptionsViewer } from "@/components/AudioCaptionsViewer";
+import { GuidedStepWizard } from "@/components/GuidedStepWizard";
 
 const Landing = () => {
   const { t, language } = useLanguage();
+  const { farmerAccount, isRegistered } = useAccessibility();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [speechStatus, setSpeechStatus] = useState<string | null>(null);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [isCaptionsOpen, setIsCaptionsOpen] = useState(false);
   const cancelSpeechRef = useRef<(() => void) | null>(null);
+
+  const landingHiTranscript =
+    "नमस्ते। स्मार्ट किसान / समर्थ सहायक में आपका स्वागत है। विकल्प 1: सरकारी योजनाएं — खेती और किसान कल्याण योजनाएं देखें। विकल्प 2: पात्रता जांच — अपनी जमीन और श्रेणी के अनुसार योजनाएं जानें। विकल्प 3: जरूरी दस्तावेज — आधार, खतौनी और बैंक पासबुक की तैयारी। विकल्प 4: फसल बीमारी जांच — बिना इंटरनेट के पत्ते की फोटो से बीमारी पहचानें। विकल्प 5: मदद और किसान सहायता केंद्र — टोल-फ्री हेल्पलाइन 1800-180-1551 पर संपर्क करें।";
+
+  const landingEnTranscript =
+    "Welcome to Smart Kisaan / Samarth Shayak. Option 1: Government Schemes — explore verified agricultural welfare schemes. Option 2: Check Eligibility — determine qualified schemes based on your land and profile. Option 3: Required Documents — understand Aadhaar, land khatauni, and bank passbooks. Option 4: Crop Disease Detection — scan leaf photos offline. Option 5: Help & Guidance — simple step-by-step instructions and toll-free helpline 1800-180-1551.";
 
   // Stop any active speech synthesis
   const handleStopSpeech = () => {
@@ -49,9 +66,18 @@ const Landing = () => {
       return;
     }
 
+    const landingHindiSentences = [
+      "नमस्ते। स्मार्ट किसान में आपका स्वागत है।",
+      "पहला: सरकारी योजनाएं देखें।",
+      "दूसरा: अपनी पात्रता जांचें।",
+      "तीसरा: जरूरी दस्तावेज देखें।",
+      "चौथा: फसल बीमारी जांचें।",
+      "पांचवां: मदद और किसान सहायता केंद्र।"
+    ];
+
     const textHi = `${t("home.title")}। ${t("home.welcome")}। ${t("home.choose")}। पहला: सरकारी योजनाएँ, खेती की योजनाएँ देखें। दूसरा: पात्रता देखें, अपनी जानकारी भरें। तीसरा: ज़रूरी कागज़, आधार और ज़मीन के कागज़ देखें। चौथा: फसल बीमारी जाँच, पत्ती की फोटो से रोग पहचानें। पाँचवाँ: मदद और कैसे चलाएँ, ऐप चलाने के आसान चरण।`;
 
-    const textHiPhonetic = "Namaste. Smart Kisaan mein aapka swagat hai. Kripya apna vikalp chuniye. Number 1: Sarkari yojana - kheti ki schemes dekhein. Number 2: Patrata jaanch - apni eligibility check karein. Number 3: Zaroori dastavez - Aadhaar aur zameen ke kagaz dekhein. Number 4: Fasal bimari jaanch - patti ki photo se bimari pehchanein. Number 5: Madad aur helpline - 1800 180 1551 par call karein.";
+    const textHiPhonetic = "Namaste. Smart Keesaan mein aapka swagat hai. Number 1: Sarkari yojna - kheti ki schemes dekhein. Number 2: Paatrata jaanch - apni eligibility check karein. Number 3: Zaroori dastawayz - Aadhaar aur zameen ke kaagaz dekhein. Number 4: Fasal beemari jaanch - patti ki photo se beemari pehchanein. Number 5: Madad aur kisan sahayata - 1800 180 1551.";
 
     const textEn = `${t("home.title")}. ${t("home.welcome")}. ${t("home.choose")}. Option 1: Government Schemes, explore available farm schemes. Option 2: Check Eligibility, find schemes that fit you. Option 3: Required Documents, see papers like Aadhaar and land records. Option 4: Crop Disease Detection, scan leaf health. Option 5: Help and How to Use, simple guidance.`;
 
@@ -59,6 +85,9 @@ const Landing = () => {
       textHi,
       textHiPhonetic,
       textEn,
+      hindiSentences: landingHindiSentences,
+      audioFileHi: "/audio/landing_guide_hi.mp3",
+      audioFileEn: "/audio/landing_guide_en.mp3",
       language,
       rate: 0.86,
       onStart: () => {
@@ -79,8 +108,8 @@ const Landing = () => {
         if (language === "hi") {
           setSpeechStatus(
             info.isNativeHindi
-              ? `${t("home.audioPlaying")} (प्राकृतिक आवाज़)`
-              : `${t("home.audioPlaying")} (सुझाव: बेहतर आवाज़ हेतु Edge में खोलें)`
+              ? `${t("home.audioPlaying")} (सरल हिन्दी)`
+              : `${t("home.audioPlaying")}`
           );
         } else {
           setSpeechStatus(t("home.audioPlaying"));
@@ -214,7 +243,7 @@ const Landing = () => {
               {t("home.choose")}
             </p>
 
-            {/* Audio Guidance Control */}
+            {/* Audio Guidance Control & Captions */}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button
                 type="button"
@@ -230,6 +259,18 @@ const Landing = () => {
                 <span>{isSpeaking ? t("home.audioStop") : t("home.audioGuide")}</span>
               </button>
 
+              {/* Closed Captions / Written Transcript Toggle */}
+              <button
+                type="button"
+                onClick={() => setIsCaptionsOpen((prev) => !prev)}
+                aria-expanded={isCaptionsOpen}
+                aria-controls="home-audio-captions"
+                className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-surface-highest/60 hover:bg-surface-high border border-outline-variant/30 px-4 py-3 text-xs md:text-sm font-semibold text-foreground transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              >
+                <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+                <span>{isCaptionsOpen ? t("captions.hideTranscript") : t("captions.showTranscript")}</span>
+              </button>
+
               {speechStatus && (
                 <div
                   role="status"
@@ -242,17 +283,107 @@ const Landing = () => {
               )}
             </div>
 
+            {/* Captions / Visual Alternative Panel */}
+            {(isCaptionsOpen || isSpeaking) && (
+              <div id="home-audio-captions" className="mt-4">
+                <AudioCaptionsViewer
+                  isPlaying={isSpeaking}
+                  currentText={speechStatus || undefined}
+                  transcript={language === "hi" ? landingHiTranscript : landingEnTranscript}
+                  title={language === "hi" ? "मुखपृष्ठ ऑडियो मार्गदर्शिका" : "Home Audio Guide Transcript"}
+                  onClose={() => setIsCaptionsOpen(false)}
+                />
+              </div>
+            )}
+
             {/* Helpful tip for authentic Hindi voice */}
             {language === "hi" && (
               <p className="mt-3 text-xs text-on-surface-variant flex items-center gap-1.5">
                 <span aria-hidden="true">💡</span>
                 <span>
-                  प्राकृतिक हिन्दी आवाज़ के लिए Microsoft Edge में खोलें या Windows Settings में &quot;Hindi Speech&quot; जोड़ें।
+                  सरल हिन्दी ऑडियो: किसी भी ब्राउज़र में बिना किसी अंग्रेज़ी लहजे के स्पष्ट हिन्दी में सुनें।
                 </span>
               </p>
             )}
           </div>
         </header>
+
+        {/* Feature: Accessible Farmer Registration Entry Point */}
+        <section
+          aria-labelledby="farmer-registration-entry-heading"
+          className="mb-10 rounded-3xl p-6 md:p-8 border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-950/40 via-surface-container to-surface-container shadow-lg"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3.5 py-1 text-xs font-bold text-emerald-400">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {isRegistered
+                    ? language === "hi"
+                      ? "व्यक्तिगत किसान प्रोफ़ाइल सक्रिय"
+                      : "Personalized Farmer Profile Active"
+                    : language === "hi"
+                    ? "पहला चरण: सुगम किसान पंजीकरण"
+                    : "Step 1: Accessible Farmer Registration"}
+                </span>
+              </div>
+              <h2
+                id="farmer-registration-entry-heading"
+                className="font-headline text-2xl md:text-3xl font-extrabold text-foreground"
+              >
+                {isRegistered
+                  ? `${t("dash.namaste")}, ${farmerAccount?.name}!`
+                  : t("reg.bannerTitle")}
+              </h2>
+              <p className="max-w-2xl text-sm md:text-base text-on-surface-variant leading-relaxed">
+                {isRegistered
+                  ? language === "hi"
+                    ? `आपकी चुनी हुई सुगमता सेटिंग्स सक्रिय हैं। अपने व्यक्तिगत डैशबोर्ड पर जाएँ या सेटिंग्स बदलें।`
+                    : `Your accessibility accommodations are currently active. Access your customized dashboard or update preferences anytime.`
+                  : t("reg.bannerSubtitle")}
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-3 shrink-0">
+              {isRegistered ? (
+                <>
+                  <Link
+                    to="/dashboard"
+                    className="min-h-[52px] px-6 rounded-2xl bg-primary text-primary-foreground font-headline font-bold text-sm md:text-base inline-flex items-center justify-center gap-2.5 hover:opacity-90 shadow-md transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+                  >
+                    <LayoutDashboard className="w-5 h-5" aria-hidden="true" />
+                    <span>{language === "hi" ? "मेरा डैशबोर्ड खोलें" : "Open My Dashboard"}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="min-h-[52px] px-5 rounded-2xl bg-surface-highest hover:bg-surface-high border border-border/40 text-foreground font-bold text-sm inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+                  >
+                    <Settings2 className="w-4 h-4" aria-hidden="true" />
+                    <span>{t("dash.editPreferences")}</span>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/register"
+                    className="min-h-[56px] px-7 rounded-2xl bg-primary text-primary-foreground font-headline font-bold text-sm md:text-base inline-flex items-center justify-center gap-2.5 hover:opacity-90 shadow-lg transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+                  >
+                    <UserPlus className="w-5 h-5" aria-hidden="true" />
+                    <span>{t("reg.startBtn")}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </Link>
+                  <Link
+                    to="/auth"
+                    className="min-h-[56px] px-5 rounded-2xl bg-surface-highest/80 hover:bg-surface-high border border-border/40 text-foreground font-bold text-sm inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary"
+                  >
+                    <span>{t("reg.alreadyRegistered")}</span>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </section>
 
         {/* Main 5 Action Cards Section */}
         <section aria-labelledby="main-actions-heading" className="mb-12">
@@ -458,6 +589,31 @@ const Landing = () => {
               </p>
             </div>
           </div>
+
+          {/* Picture Guide Trigger Button for Low-Literacy Farmers */}
+          <div className="mt-6 pt-5 border-t border-outline-variant/15 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="text-xs md:text-sm text-on-surface-variant text-center sm:text-left">
+              <span className="font-bold text-foreground block">
+                {language === "hi"
+                  ? "पढ़ने में कठिनाई? पूरी चित्र मार्गदर्शिका देखें"
+                  : "Need visual guidance? Open the 6-step picture guide"}
+              </span>
+              <span>
+                {language === "hi"
+                  ? "बड़ी तस्वीरों और आवाज़ के साथ हर चरण को सरलता से समझें।"
+                  : "Large visual icons, spoken steps, and everyday Hindi/English."}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsWizardOpen(true)}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-2xl bg-primary px-5 py-3 text-sm md:text-base font-headline font-bold text-primary-foreground shadow-md transition-all hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-95 shrink-0"
+            >
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+              <span>{t("wizard.openPictureGuide")}</span>
+            </button>
+          </div>
         </section>
 
         {/* Kisan Call Center Toll-Free Helpline Support Card */}
@@ -504,6 +660,12 @@ const Landing = () => {
             </div>
           </div>
         </aside>
+
+        {/* 6-Step Visual Picture Guide Modal */}
+        <GuidedStepWizard
+          isOpen={isWizardOpen}
+          onClose={() => setIsWizardOpen(false)}
+        />
       </main>
 
       <Footer />

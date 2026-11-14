@@ -227,15 +227,15 @@ export function buildCopilotChecklist(
 
   checklist.push("Review the scheme snapshot and official website before applying.");
 
-  if (assessment.missingCriteria.length > 0) {
+  if (assessment?.missingCriteria?.length) {
     checklist.push("Answer the missing profile questions shown below the scorecard.");
   }
 
-  if (readiness?.missingDocs.length) {
+  if (readiness?.missingDocs?.length) {
     checklist.push(`Upload missing documents: ${readiness.missingDocs.join(", ")}.`);
   }
 
-  if (readiness?.qualityWarnings.length) {
+  if (readiness?.qualityWarnings?.length) {
     checklist.push("Replace low-quality or partial document uploads before submission.");
   }
 

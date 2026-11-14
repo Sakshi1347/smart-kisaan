@@ -9,6 +9,7 @@ import {
   Loader2,
   MapPin,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -26,6 +27,7 @@ import {
   localizeSchemeCategory,
   localizeSchemeState,
 } from "@/lib/schemeLanguage";
+import SectionTTSPlayer from "@/components/SectionTTSPlayer";
 
 const SchemeDetails = () => {
   const { schemeId } = useParams();
@@ -224,6 +226,18 @@ const SchemeDetails = () => {
               <p className="text-on-surface-variant text-base leading-relaxed">
                 {displayDescription}
               </p>
+
+              {/* Section Text-to-Speech Player (Feature 8) */}
+              <div className="mt-4">
+                <SectionTTSPlayer
+                  text={`${displayTitle}. ${displayDescription}. ${
+                    language === "hi" ? "पात्रता:" : "Eligibility:"
+                  } ${displayEligibility}. ${
+                    language === "hi" ? "लाभ:" : "Benefits:"
+                  } ${displayBenefits.join(". ")}.`}
+                  title={language === "hi" ? "योजना विवरण सुनें" : "Listen to Scheme Details"}
+                />
+              </div>
             </div>
 
             {scheme.website_url && (
@@ -238,6 +252,14 @@ const SchemeDetails = () => {
                 </div>
 
                 <div className="flex flex-col gap-2">
+                  <Link
+                    to={`/apply/${scheme.id}`}
+                    className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-3 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 shadow-md transition-all"
+                  >
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                    <span>{language === "hi" ? "योजना के लिए आवेदन करें (सहायक माध्यम)" : "Apply for Scheme (Assisted)"}</span>
+                  </Link>
+
                   <Link
                     to={`/eligibility?scheme=${scheme.id}`}
                     className="w-full gradient-primary text-primary-foreground rounded-xl px-4 py-3 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40 shadow"

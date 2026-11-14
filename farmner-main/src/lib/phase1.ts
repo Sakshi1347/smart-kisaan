@@ -9,8 +9,8 @@
 export const PHASE1 = {
   /** Prefer built-in catalog so demos work without Supabase. */
   preferLocalSchemeCatalog: true,
-  /** Auth, saved schemes, chat history sync */
-  authAndDashboard: false,
+  /** Auth, saved schemes, chat history sync, and accessible farmer registration dashboard */
+  authAndDashboard: true,
   /** Multi-scheme compare */
   schemeCompare: false,
   /** Document verifier / converter / OCR */

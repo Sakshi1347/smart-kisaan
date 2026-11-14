@@ -230,3 +230,18 @@ html.reduce-motion *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/* 5. Personalized Farmer Accommodations (Phase 2 & Accessible Registration) */
+html.a11y-large-buttons button,
+html.a11y-large-buttons a,
+html.a11y-large-buttons [role="button"] {
+  min-height: 48px !important;
+  letter-spacing: 0.01em;
+}
+
+html.a11y-visual-cues [role="status"],
+html.a11y-visual-cues [role="alert"] {
+  border-width: 2px !important;
+  box-shadow: 0 0 15px rgba(133, 173, 255, 0.25) !important;
+}
+

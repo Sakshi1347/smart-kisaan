@@ -14,6 +14,8 @@ import {
   Check,
   Phone,
   Sparkles,
+  Download,
+  BookOpen,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -24,6 +26,11 @@ import {
   EligibilityResultStatus,
   EvaluationResult,
 } from "@/lib/eligibilityRules";
+import { buildApplicationDossier, ApplicationDossier } from "@/lib/applicationDossier";
+import { DossierReviewModal } from "@/components/DossierReviewModal";
+import { DocumentAssistanceGuide } from "@/components/DocumentAssistanceGuide";
+import { VisualNotificationBanner } from "@/components/VisualNotificationBanner";
+import { FarmerProfile } from "@/lib/copilotTypes";
 
 const LOCAL_STORAGE_DOC_PREFIX = "smart_kisaan_docs_v1_";
 const LOCAL_STORAGE_ANS_PREFIX = "smart_kisaan_elig_ans_v1_";
@@ -70,6 +77,14 @@ const EligibilityCheck: React.FC = () => {
       return {};
     }
   });
+
+  const [isDossierModalOpen, setIsDossierModalOpen] = useState<boolean>(false);
+  const [showDocDirectory, setShowDocDirectory] = useState<boolean>(false);
+  const [visualNotification, setVisualNotification] = useState<{
+    type: "eligibility_result" | "dossier_ready";
+    title?: string;
+    message?: string;
+  } | null>(null);
 
   // Keep scheme selection synced with URL parameter if it changes externally
   useEffect(() => {
@@ -199,6 +214,106 @@ const EligibilityCheck: React.FC = () => {
     mandatoryDocs.length > 0 && mandatoryDocs.every((d) => checkedDocs[d.id]);
   const docProgressPct = totalDocs > 0 ? Math.round((readyDocsCount / totalDocs) * 100) : 0;
 
+  // Build application dossier for PDF generation
+  const dossierForCurrentScheme: ApplicationDossier | null = useMemo(() => {
+    if (!currentRuleSet) return null;
+
+    const completedDocsList = currentRuleSet.documents
+      .filter((d) => checkedDocs[d.id])
+      .map((d) => (language === "hi" ? d.nameHi : d.nameEn));
+    const pendingDocsList = currentRuleSet.documents
+      .filter((d) => !checkedDocs[d.id])
+      .map((d) => (language === "hi" ? d.nameHi : d.nameEn));
+
+    const statusMap: Record<EligibilityResultStatus, "likely_eligible" | "needs_info" | "at_risk"> = {
+      may_meet: "likely_eligible",
+      needs_verification: "needs_info",
+      may_not_meet: "at_risk",
+    };
+
+    const evalStatus = evaluationResult ? statusMap[evaluationResult.status] || "needs_info" : "needs_info";
+    const confidenceScore = evaluationResult
+      ? evaluationResult.status === "may_meet"
+        ? 90
+        : evaluationResult.status === "needs_verification"
+        ? 75
+        : 85
+      : 50;
+
+    let storedProfile: Partial<FarmerProfile> | null = null;
+    try {
+      const raw = localStorage.getItem("smart_kisaan_farmer_profile_v1");
+      if (raw) storedProfile = JSON.parse(raw);
+    } catch {
+      // ignore
+    }
+
+    return buildApplicationDossier({
+      scheme: {
+        id: currentRuleSet.schemeId,
+        title: language === "hi" ? currentRuleSet.schemeNameHi : currentRuleSet.schemeNameEn,
+        category: currentRuleSet.category,
+        state: "All India",
+        benefit_type: currentRuleSet.benefitsHeadlineEn,
+        max_benefit: currentRuleSet.benefitsHeadlineEn,
+        description: currentRuleSet.shortDescriptionEn,
+        description_hi: currentRuleSet.shortDescriptionHi,
+        official_url: currentRuleSet.officialPortalUrl,
+        verified: true,
+        last_verified_at: "2026-03-01",
+      } as any,
+      profile: storedProfile || {
+        displayName: language === "hi" ? "किसान भाई/बहन" : "Farmer Beneficiary",
+        state: "India",
+        preferredLanguage: language,
+      },
+      readiness: {
+        requiredDocs: currentRuleSet.documents.map((d) => d.nameEn),
+        uploadedDocs: completedDocsList,
+        missingDocs: pendingDocsList,
+        qualityWarnings: [],
+        completionPct: docProgressPct,
+        criticalMissing: currentRuleSet.documents
+          .filter((d) => d.isMandatory && !checkedDocs[d.id])
+          .map((d) => d.nameEn),
+        optionalMissing: currentRuleSet.documents
+          .filter((d) => !d.isMandatory && !checkedDocs[d.id])
+          .map((d) => d.nameEn),
+        verificationPassed: allMandatoryReady,
+      },
+      assessment: {
+        status: evalStatus,
+        confidence: confidenceScore,
+        matchedCriteria: evaluationResult
+          ? language === "hi"
+            ? evaluationResult.matchedCriteriaHi || []
+            : evaluationResult.matchedCriteriaEn || []
+          : [],
+        missingCriteria: evaluationResult
+          ? language === "hi"
+            ? evaluationResult.issuesOrGapsHi || []
+            : evaluationResult.issuesOrGapsEn || []
+          : [],
+        risks: evaluationResult?.status === "not_eligible" ? ["Does not meet primary scheme criteria"] : [],
+        nextSteps: evaluationResult
+          ? language === "hi"
+            ? evaluationResult.nextStepsHi || []
+            : evaluationResult.nextStepsEn || []
+          : ["Complete all eligibility questions"],
+        recommendedDocuments: currentRuleSet.documents.map((d) => d.nameEn),
+        profileSignals: [],
+        explanation: evaluationResult
+          ? language === "hi"
+            ? evaluationResult.explanationHi || ""
+            : evaluationResult.explanationEn || ""
+          : "Preliminary self-assessment.",
+      },
+      completedDocs: completedDocsList,
+      pendingDocs: pendingDocsList,
+      language,
+    });
+  }, [currentRuleSet, checkedDocs, evaluationResult, docProgressPct, allMandatoryReady, language]);
+
   return (
     <div className="min-h-screen pt-20 bg-background text-foreground flex flex-col justify-between">
       {/* Skip to Main Content Link for WCAG Keyboard Navigation */}
@@ -210,6 +325,18 @@ const EligibilityCheck: React.FC = () => {
       </a>
 
       <main id="eligibility-main-content" className="flex-1 px-4 sm:px-6 md:px-10 py-6 max-w-5xl mx-auto w-full">
+        {/* Visual Event Notification (Feature 7) */}
+        {visualNotification && (
+          <div className="mb-6">
+            <VisualNotificationBanner
+              type={visualNotification.type}
+              title={visualNotification.title}
+              message={visualNotification.message}
+              onDismiss={() => setVisualNotification(null)}
+            />
+          </div>
+        )}
+
         {/* Breadcrumb Navigation */}
         <nav aria-label="Breadcrumb" className="mb-4">
           <ol className="flex items-center gap-2 text-xs sm:text-sm text-on-surface-variant">
@@ -686,6 +813,17 @@ const EligibilityCheck: React.FC = () => {
                     <span>{t("eligibility.viewChecklistForScheme")}</span>
                   </button>
 
+                  {dossierForCurrentScheme && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDossierModalOpen(true)}
+                      className="min-h-[48px] px-4 py-3 rounded-xl font-bold text-xs sm:text-sm bg-primary/15 text-primary hover:bg-primary/25 border border-primary/30 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40 active:scale-95"
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <span>{t("dossier.reviewTitle")}</span>
+                    </button>
+                  )}
+
                   <a
                     href={currentRuleSet.officialPortalUrl}
                     target="_blank"
@@ -738,16 +876,47 @@ const EligibilityCheck: React.FC = () => {
                   </p>
                 </div>
 
-                {readyDocsCount > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {dossierForCurrentScheme && (
+                    <button
+                      type="button"
+                      onClick={() => setIsDossierModalOpen(true)}
+                      className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold gradient-primary text-primary-foreground shadow-sm inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95"
+                    >
+                      <Download className="w-4 h-4" aria-hidden="true" />
+                      <span>{t("dossier.reviewTitle")}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
-                    onClick={handleResetChecklist}
-                    className="self-start sm:self-auto min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/30 border border-rose-500/20 inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    onClick={() => setShowDocDirectory((prev) => !prev)}
+                    className="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-high hover:bg-surface-highest ghost-border text-foreground inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    aria-expanded={showDocDirectory}
                   >
-                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t("checklist.resetBtn")}</span>
+                    <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
+                    <span>
+                      {showDocDirectory
+                        ? language === "hi"
+                          ? "गाइड छिपाएँ"
+                          : "Hide Guide"
+                        : language === "hi"
+                        ? "दस्तावेज़ गाइड"
+                        : "Document Guide"}
+                    </span>
                   </button>
-                )}
+
+                  {readyDocsCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleResetChecklist}
+                      className="self-start sm:self-auto min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/30 border border-rose-500/20 inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t("checklist.resetBtn")}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               {/* Offline/Tracking Disclaimer */}
@@ -877,6 +1046,13 @@ const EligibilityCheck: React.FC = () => {
               )}
             </div>
 
+            {/* Educational Document Assistance Directory (Feature 12) */}
+            {showDocDirectory && (
+              <div className="pt-2">
+                <DocumentAssistanceGuide />
+              </div>
+            )}
+
             {/* Helpline and Portal Assist Card */}
             <div className="bg-surface-container/80 rounded-2xl p-5 border border-outline-variant/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -901,6 +1077,25 @@ const EligibilityCheck: React.FC = () => {
               </a>
             </div>
           </section>
+        )}
+
+        {/* PDF Application Dossier Review Modal (Feature 12) */}
+        {dossierForCurrentScheme && (
+          <DossierReviewModal
+            isOpen={isDossierModalOpen}
+            onClose={() => setIsDossierModalOpen(false)}
+            dossier={dossierForCurrentScheme}
+            onDossierDownloaded={() => {
+              setVisualNotification({
+                type: "dossier_ready",
+                title: language === "hi" ? "डोजियर तैयार" : "Dossier Exported",
+                message:
+                  language === "hi"
+                    ? "आवेदन सारांश PDF सफलतापूर्वक डाउनलोड हो गया है।"
+                    : "Application preparation dossier downloaded successfully.",
+              });
+            }}
+          />
         )}
       </main>
 

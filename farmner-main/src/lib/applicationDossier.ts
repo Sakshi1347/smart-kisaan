@@ -28,6 +28,9 @@ export type DossierExportOptions = {
   readiness: DocumentReadinessSummary;
   assessment: EligibilityAssessment;
   checklist?: string[];
+  completedDocs?: string[];
+  pendingDocs?: string[];
+  language?: "en" | "hi";
 };
 
 const unique = (items: string[]) => [...new Set(items.filter(Boolean))];
@@ -53,7 +56,11 @@ function buildProfileSection(profile?: Partial<FarmerProfile> | null) {
 }
 
 function buildReadinessLines(readiness: DocumentReadinessSummary) {
-  return readiness.requiredDocs.map((documentType) => {
+  if (!readiness?.entries || !Array.isArray(readiness.entries)) {
+    return [];
+  }
+
+  return (readiness.requiredDocs || []).map((documentType) => {
     const entry = readiness.entries.find((item) => item.documentType === documentType);
     if (!entry) {
       return `${documentType}: Missing`;
@@ -61,12 +68,12 @@ function buildReadinessLines(readiness: DocumentReadinessSummary) {
 
     const notes = [
       entry.fileName ? `File: ${entry.fileName}` : "",
-      entry.qualityWarnings.length ? `Warnings: ${entry.qualityWarnings.join(", ")}` : "",
-      entry.missingFields.length ? `Missing fields: ${entry.missingFields.join(", ")}` : "",
+      entry.qualityWarnings?.length ? `Warnings: ${entry.qualityWarnings.join(", ")}` : "",
+      entry.missingFields?.length ? `Missing fields: ${entry.missingFields.join(", ")}` : "",
       entry.manualOverride ? "Accepted with manual review" : "",
     ].filter(Boolean);
 
-    return `${documentType}: ${entry.status.replace(/_/g, " ")}${notes.length ? ` | ${notes.join(" | ")}` : ""}`;
+    return `${documentType}: ${(entry.status || "PENDING").replace(/_/g, " ")}${notes.length ? ` | ${notes.join(" | ")}` : ""}`;
   });
 }
 
@@ -76,8 +83,34 @@ export function buildApplicationDossier({
   readiness,
   assessment,
   checklist,
+  completedDocs = [],
+  pendingDocs = [],
+  language = "en",
 }: DossierExportOptions): ApplicationDossier {
   const finalChecklist = checklist && checklist.length ? checklist : buildCopilotChecklist(scheme, assessment, readiness);
+
+  const docReadinessLines = [
+    `Completion: ${readiness?.completionPct ?? 0}%`,
+    `Verified / Ready documents: ${
+      completedDocs?.length
+        ? completedDocs.join(", ")
+        : (readiness as any)?.verifiedDocs?.length
+        ? (readiness as any).verifiedDocs.join(", ")
+        : readiness?.uploadedDocs?.length
+        ? readiness.uploadedDocs.join(", ")
+        : "None marked yet"
+    }`,
+    `Pending documents to arrange: ${
+      pendingDocs?.length
+        ? pendingDocs.join(", ")
+        : (readiness as any)?.missingDocs?.length
+        ? (readiness as any).missingDocs.join(", ")
+        : readiness?.criticalMissing?.length
+        ? readiness.criticalMissing.join(", ")
+        : "None"
+    }`,
+    ...buildReadinessLines(readiness),
+  ];
 
   const sections: DossierSection[] = [
     {
@@ -88,44 +121,48 @@ export function buildApplicationDossier({
         `State: ${scheme.state}`,
         `Benefit type: ${scheme.benefit_type}`,
         `Maximum benefit: ${scheme.max_benefit ?? "Not specified"}`,
-        `Deadline: ${scheme.application_deadline ?? "Open or not specified"}`,
-        `Ministry: ${scheme.ministry ?? "Not specified"}`,
-        `Official link: ${scheme.website_url ?? "Not provided"}`,
+        `Deadline: ${scheme.application_deadline ?? "Open or ongoing"}`,
+        `Ministry: ${scheme.ministry ?? "Ministry of Agriculture and Farmers Welfare"}`,
+        `Official portal link: ${scheme.website_url ?? "https://agricoop.gov.in"}`,
       ],
     },
     buildProfileSection(profile),
     {
       title: "Eligibility scorecard",
       lines: unique([
-        `Status: ${assessment.status.replace(/_/g, " ")}`,
-        `Confidence: ${assessment.confidence}%`,
-        `Summary: ${assessment.explanation}`,
-        ...assessment.matchedCriteria.map((item) => `Matched: ${item}`),
-        ...assessment.missingCriteria.map((item) => `Missing: ${item}`),
-        ...assessment.risks.map((item) => `Risk: ${item}`),
+        `Informational Status: ${(assessment?.status || "needs_info").replace(/_/g, " ").toUpperCase()} (Self-Assessment Only)`,
+        `Evaluation Confidence: ${assessment?.confidence ?? 50}%`,
+        `Summary: ${assessment?.explanation || "Self-assessment evaluation."}`,
+        ...(assessment?.matchedCriteria || []).map((item) => `Matched: ${item}`),
+        ...(assessment?.missingCriteria || []).map((item) => `Missing / Review: ${item}`),
+        ...(assessment?.risks || []).map((item) => `Watch-out: ${item}`),
+        "Notice: This is a preliminary self-check aid, NOT an official government approval.",
       ]),
     },
     {
       title: "Document readiness",
-      lines: [
-        `Completion: ${readiness.completionPct}%`,
-        `Verified documents: ${readiness.verifiedDocs.length ? readiness.verifiedDocs.join(", ") : "None yet"}`,
-        `Missing documents: ${readiness.missingDocs.length ? readiness.missingDocs.join(", ") : "None"}`,
-        ...buildReadinessLines(readiness),
-      ],
+      lines: docReadinessLines,
     },
     {
       title: "Next best actions",
       lines: unique([
         ...assessment.nextSteps,
         ...finalChecklist,
+        "Visit your nearest Common Service Centre (CSC) or official portal to submit.",
+        "For free official telephone assistance, call the Kisan Call Centre at 1800-180-1551.",
       ]),
     },
   ];
 
+  const appTitle = "Smart Kisaan / Samarth Shayak";
+  const appSubtitle =
+    language === "hi"
+      ? "सरकारी योजना आवेदन सारांश (तैयारी हेतु व्यक्तिगत दस्तावेज़)"
+      : "Government Scheme Application Preparation Dossier";
+
   return {
-    title: "Application Dossier",
-    subtitle: "A reviewer-ready summary generated from scheme, profile, and document-readiness data.",
+    title: appTitle,
+    subtitle: appSubtitle,
     schemeTitle: scheme.title,
     readinessPct: readiness.completionPct,
     confidence: assessment.confidence,
@@ -200,6 +237,22 @@ export function exportApplicationDossierPdf(dossier: ApplicationDossier) {
 
     y += 4;
   }
+
+  // Mandatory Safety & Disclaimer Notice (Requirement F)
+  ensureSpace(90);
+  doc.setFillColor(254, 243, 199);
+  doc.roundedRect(margin, y, contentWidth, 68, 10, 10, "F");
+  doc.setTextColor(146, 64, 14);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.text("IMPORTANT NOTICE / IMPORTANT GUIDANCE:", margin + 14, y + 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(120, 53, 15);
+  const disclaimerText =
+    "This dossier is generated solely as a personal preparation aid by Smart Kisaan / Samarth Shayak to help farmers organize required documents. It is NOT an official government approval, sanction letter, or submitted application. All formal submissions must be completed on official government portals (e.g. pmkisan.gov.in) or at authorized CSC centers. Kisan Helpline: 1800-180-1551.";
+  const disclaimerLines = doc.splitTextToSize(disclaimerText, contentWidth - 28);
+  doc.text(disclaimerLines, margin + 14, y + 32);
 
   return doc;
 }
