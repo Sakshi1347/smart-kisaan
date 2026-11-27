@@ -30,6 +30,7 @@ import { buildApplicationDossier, ApplicationDossier } from "@/lib/applicationDo
 import { DossierReviewModal } from "@/components/DossierReviewModal";
 import { DocumentAssistanceGuide } from "@/components/DocumentAssistanceGuide";
 import { VisualNotificationBanner } from "@/components/VisualNotificationBanner";
+import UniversalEligibilityFinder from "@/components/UniversalEligibilityFinder";
 import { FarmerProfile } from "@/lib/copilotTypes";
 
 const LOCAL_STORAGE_DOC_PREFIX = "smart_kisaan_docs_v1_";
@@ -132,6 +133,16 @@ const EligibilityCheck: React.FC = () => {
       next.set("scheme", newSchemeId);
       return next;
     });
+  };
+
+  const handleSelectDetailedScheme = (newSchemeId: string) => {
+    handleSelectScheme(newSchemeId);
+    if (typeof document !== "undefined") {
+      const element = document.getElementById("scheme-selector-heading");
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth" });
+      }
+    }
   };
 
   // Handle tab switch
@@ -315,7 +326,7 @@ const EligibilityCheck: React.FC = () => {
   }, [currentRuleSet, checkedDocs, evaluationResult, docProgressPct, allMandatoryReady, language]);
 
   return (
-    <div className="min-h-screen pt-20 bg-background text-foreground flex flex-col justify-between">
+    <div className="min-h-screen pt-24 md:pt-28 pb-24 md:pb-12 bg-background text-foreground flex flex-col justify-between">
       {/* Skip to Main Content Link for WCAG Keyboard Navigation */}
       <a
         href="#eligibility-main-content"
@@ -324,7 +335,7 @@ const EligibilityCheck: React.FC = () => {
         {t("home.skipLink")}
       </a>
 
-      <main id="eligibility-main-content" className="flex-1 px-4 sm:px-6 md:px-10 py-6 max-w-5xl mx-auto w-full">
+      <main id="eligibility-main-content" className="flex-1 min-w-0 px-4 sm:px-6 md:px-10 py-6 max-w-5xl mx-auto w-full">
         {/* Visual Event Notification (Feature 7) */}
         {visualNotification && (
           <div className="mb-6">
@@ -387,6 +398,11 @@ const EligibilityCheck: React.FC = () => {
             <p className="leading-relaxed">{t("eligibility.disclaimer")}</p>
           </aside>
         </header>
+
+        {/* Feature: Universal Multi-Scheme Smart Eligibility & Document Matcher */}
+        {!isDocsRoute && (
+          <UniversalEligibilityFinder onSelectDetailedScheme={handleSelectDetailedScheme} />
+        )}
 
         {/* Scheme Selector */}
         <section

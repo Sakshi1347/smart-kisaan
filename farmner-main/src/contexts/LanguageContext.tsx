@@ -15,7 +15,7 @@ const getInitialLanguage = (): Language => {
   if (typeof window === "undefined") return "en";
   try {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (saved === "en" || saved === "hi") {
+    if (saved === "en" || saved === "hi" || saved === "pa" || saved === "mr") {
       return saved;
     }
   } catch (error) {
@@ -43,7 +43,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   }, [language]);
 
   const setLanguage = (newLang: Language) => {
-    if (newLang !== "en" && newLang !== "hi") return;
+    if (newLang !== "en" && newLang !== "hi" && newLang !== "pa" && newLang !== "mr") return;
     setLanguageState(newLang);
     try {
       if (typeof window !== "undefined") {
@@ -55,7 +55,9 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const t = (key: string, fallback?: string): string => {
-    return translations[key]?.[language] || fallback || key;
+    const entry = translations[key];
+    if (!entry) return fallback || key;
+    return entry[language] || entry["hi"] || entry["en"] || fallback || key;
   };
 
   return (

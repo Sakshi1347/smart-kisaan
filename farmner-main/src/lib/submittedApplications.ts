@@ -381,7 +381,7 @@ export function exportAcknowledgementReceiptPdf(
   );
   y += 4;
   doc.text(
-    `Verifying officers inspect, preview, and download the complete dossier at: /officer?search=${record.trackingId}`,
+    `Track application status anytime on your farmer dashboard using ID: ${record.trackingId}`,
     14,
     y
   );

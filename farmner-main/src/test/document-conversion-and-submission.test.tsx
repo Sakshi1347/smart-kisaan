@@ -6,7 +6,6 @@ import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import AssistedFormFilling from "@/components/AssistedFormFilling";
-import OfficerPortal from "@/pages/OfficerPortal";
 import Dashboard from "@/pages/Dashboard";
 import { PM_KISAN_APPLICATION_SCHEMA } from "@/lib/assistedFormSchemas";
 import { saveApplicationDraft } from "@/lib/assistedFormDrafts";
@@ -76,6 +75,7 @@ describe("Inline Document Auto-Converter & End-to-End In-App Submission", () => 
   });
 
   it("auto-converts a PNG land photo right inside AssistedFormFilling upload step without a separate section", async () => {
+    const landDocIndex = PM_KISAN_APPLICATION_SCHEMA.questions.findIndex(q => q.id === "q_doc_land");
     const draft: ApplicationDraft = {
       id: "draft_inline_convert",
       schemeId: "pm-kisan",
@@ -83,7 +83,7 @@ describe("Inline Document Auto-Converter & End-to-End In-App Submission", () => 
       farmerName: "Rameshwar",
       answers: { q_name: "Rameshwar" },
       uploadedDocuments: {},
-      currentQuestionIndex: 10, // Land Record upload question (requires PDF <= 200 KB)
+      currentQuestionIndex: landDocIndex >= 0 ? landDocIndex : 15, // Land Record upload question (requires PDF <= 200 KB)
       isCompleted: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -174,7 +174,6 @@ describe("Inline Document Auto-Converter & End-to-End In-App Submission", () => 
     renderWithProviders(
       <Routes>
         <Route path="/apply/:schemeId" element={<AssistedFormFilling schema={PM_KISAN_APPLICATION_SCHEMA} />} />
-        <Route path="/officer" element={<OfficerPortal />} />
         <Route path="/dashboard" element={<Dashboard />} />
       </Routes>,
       "/apply/pm-kisan"
@@ -196,23 +195,11 @@ describe("Inline Document Auto-Converter & End-to-End In-App Submission", () => 
     // Verify persistence
     expect(getSubmittedApplication(trackingId)?.status).toBe("submitted");
 
-    // Navigate to Officer / CSC Approval Demo inside the app (no retyping!)
-    const officerLink = screen.getByRole("link", { name: /Open Officer \/ CSC Approval Demo/i });
-    fireEvent.click(officerLink);
+    // Navigate to Farmer Dashboard via Track on Dashboard
+    const dashboardLink = screen.getByRole("link", { name: /Track on Dashboard/i });
+    fireEvent.click(dashboardLink);
 
-    expect(await screen.findByText(/Submitted Farmer Applications & Automated Dispatch Queue/i)).toBeInTheDocument();
-    expect(screen.getByText("Khata 124, Khasra 58/2")).toBeInTheDocument();
-
-    // Officer approves enrollment in 1 click
-    const approveBtn = screen.getByRole("button", { name: /Verify & Approve Enrollment/i });
-    fireEvent.click(approveBtn);
-
-    expect(getSubmittedApplication(trackingId)?.status).toBe("enrolled");
-    expect(screen.getAllByText(/Approved & Enrolled/i).length).toBeGreaterThan(0);
-
-    // Back to Farmer Dashboard -> shows live "Approved & Enrolled" status
-    fireEvent.click(screen.getByRole("link", { name: /Back to Farmer Dashboard/i }));
+    // Verify on Dashboard: tracking ID is listed
     expect(await screen.findByText(trackingId)).toBeInTheDocument();
-    expect(screen.getAllByText(/Approved & Enrolled/i).length).toBeGreaterThan(0);
   });
 });

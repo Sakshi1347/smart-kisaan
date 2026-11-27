@@ -11,7 +11,7 @@
 import { speakSmartKisaanAudio, stopAllAudio } from "./speechSynthesisHelper";
 
 export interface SpeechSessionOptions {
-  language: "en" | "hi";
+  language: "en" | "hi" | "pa" | "mr";
   continuous?: boolean;
   interimResults?: boolean;
   onStart?: () => void;
@@ -31,8 +31,11 @@ export type VoiceConversationPhase = "idle" | "asking" | "listening" | "error";
 
 export interface AskAndListenOptions {
   questionHi: string;
+  questionHiPhonetic?: string;
   questionEn: string;
-  language: "hi" | "en";
+  questionPa?: string;
+  questionMr?: string;
+  language: "en" | "hi" | "pa" | "mr";
   onPhaseChange?: (phase: VoiceConversationPhase) => void;
   onInterim?: (text: string) => void;
   onResult: (finalText: string) => void;
@@ -97,54 +100,70 @@ export function getSpeechRecognitionConstructor(): any | null {
 /**
  * Friendly, honest error messages in everyday Hindi & English explaining why voice didn't capture.
  */
-export function getSpeechErrorMessage(errorCode: string, language: "en" | "hi"): string {
+export function getSpeechErrorMessage(errorCode: string, language: "en" | "hi" | "pa" | "mr"): string {
   const isHi = language === "hi";
+  const isPa = language === "pa";
+  const isMr = language === "mr";
   const { browserName } = detectBrowserEnvironment();
 
   switch (errorCode) {
     case "not-allowed":
     case "service-not-allowed":
+      if (isPa) return "ਮਾਈਕ ਦੀ ਇਜਾਜ਼ਤ ਬੰਦ ਹੈ। ਐਡਰੈੱਸ ਬਾਰ ਵਿੱਚ 🔒 ਆਈਕਨ ਦਬਾ ਕੇ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਨੂੰ 'Allow' ਕਰੋ।";
+      if (isMr) return "माईक परवानगी बंद आहे. ॲड्रेस बारमधील 🔒 लॉक आयकॉन दाबून मायक्रोफोन 'Allow' करा.";
       return isHi
         ? "माइक अनुमति बंद है। एड्रेस बार में 🔒 लॉक आइकन दबाकर माइक्रोफ़ोन को 'Allow' करें।"
         : "Microphone permission blocked. Click the 🔒 lock icon in the address bar and set Microphone to 'Allow'.";
 
     case "network": {
       if (browserName === "brave") {
+        if (isPa) return "Brave ਬ੍ਰਾਊਜ਼ਰ ਆਵਾਜ਼-ਤੋਂ-ਲਿਖਣ ਸੇਵਾ ਨੂੰ ਰੋਕਦਾ ਹੈ। ਕਿਰਪਾ ਕਰਕੇ Google Chrome ਜਾਂ Edge ਵਰਤੋ।";
+        if (isMr) return "Brave ब्राउझर व्हॉइस टायपिंग सेवेला ब्लॉक करतो. कृपया Google Chrome किंवा Edge वापरा.";
         return isHi
           ? "Brave ब्राउज़र आवाज़-से-लिखने (Speech-to-Text) की सेवा को ब्लॉक करता है। कृपया Microsoft Edge या Google Chrome में खोलें, या नीचे के त्वरित विकल्प चुनें।"
           : "Brave blocks browser Speech-to-Text. Please open this page in Microsoft Edge or Google Chrome, or select quick options below.";
       }
       if (browserName === "edge") {
+        if (isPa) return "Microsoft Edge ਸਪੀਚ ਸੇਵਾ ਕਨੈਕਟ ਨਹੀਂ ਹੋ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ Chrome ਵਰਤੋ ਜਾਂ ਹੇਠਾਂ ਵਿਕਲਪ ਚੁਣੋ।";
+        if (isMr) return "Microsoft Edge स्पीच सेवा कनेक्ट होऊ शकली नाही. कृपया Chrome वापरा किंवा खालील पर्याय निवडा.";
         return isHi
           ? "Microsoft Edge की स्पीच सेवा बंद है। Windows Settings → Privacy & security → Speech में 'Online speech recognition' चालू करें (या Google Chrome उपयोग करें), या नीचे विकल्प चुनें।"
           : "Edge speech service could not connect. Turn ON 'Online speech recognition' in Windows Settings → Privacy & security → Speech (or use Google Chrome), or tap options below.";
       }
+      if (isPa) return "ਬ੍ਰਾਊਜ਼ਰ ਦੀ ਸਪੀਚ ਸੇਵਾ ਨੈੱਟਵਰਕ ਨਾਲ ਨਹੀਂ ਜੁੜ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਹੇਠਾਂ ਵਿਕਲਪ ਚੁਣੋ।";
+      if (isMr) return "ब्राउझरची स्पीच सेवा नेटवर्कशी कनेक्ट होऊ शकली नाही. कृपया खालील पर्याय निवडा.";
       return isHi
         ? "ब्राउज़र की आवाज़-से-लिखने (Speech) सेवा नेटवर्क पर नहीं जुड़ पा रही है। कृपया Chrome/Edge की सेटिंग जांचें या नीचे 1-क्लिक विकल्प चुनें।"
         : "Browser speech-to-text service could not connect (network error). Please check Chrome/Edge settings or tap quick options below.";
     }
 
     case "no-speech":
+      if (isPa) return "ਕੋਈ ਆਵਾਜ਼ ਸੁਣਾਈ ਨਹੀਂ ਦਿੱਤੀ। ਕਿਰਪਾ ਕਰਕੇ ਮਾਈਕ ਦੇ ਨੇੜੇ ਸਾਫ਼ ਬੋਲੋ।";
+      if (isMr) return "कोणताही आवाज ऐकू आला नाही. कृपया माईकजवळ स्पष्ट बोला.";
       return isHi
         ? "कोई आवाज़ सुनाई नहीं दी। कृपया माइक के पास साफ़ बोलें (या नीचे विकल्प चुनें)।"
         : "No speech heard. Please speak clearly closer to the microphone (or pick an option below).";
 
     case "audio-capture":
+      if (isPa) return "ਕੋਈ ਮਾਈਕ੍ਰੋਫ਼ੋਨ ਨਹੀਂ ਮਿਲਿਆ। ਕਿਰਪਾ ਕਰਕੇ ਮਾਈਕ ਕਨੈਕਟ ਕਰੋ।";
+      if (isMr) return "मायक्रोफोन आढळला नाही. कृपया माईक कनेक्ट करा.";
       return isHi
         ? "कोई माइक्रोफ़ोन नहीं मिला। कृपया माइक कनेक्ट करें या नीचे से चुनें।"
         : "No microphone detected. Please connect a microphone or pick an option below.";
 
     case "language-not-supported":
-      return isHi
-        ? "आपके ब्राउज़र में हिन्दी स्पीच भाषा समर्थित नहीं है। कृपया Google Chrome उपयोग करें या English में बोलें।"
-        : "Selected speech language is not supported by this browser. Please try Google Chrome or switch language.";
+      return "Selected speech language is not supported by this browser. Please try Google Chrome or switch language.";
 
     case "not-supported":
+      if (isPa) return "ਬੋਲ ਕੇ ਲਿਖਣ ਲਈ ਕਿਰਪਾ ਕਰਕੇ Google Chrome ਜਾਂ Edge ਬ੍ਰਾਊਜ਼ਰ ਖੋਲ੍ਹੋ।";
+      if (isMr) return "बोलून लिहिण्यासाठी कृपया Google Chrome किंवा Edge ब्राउझर वापरा.";
       return isHi
         ? "बोलकर लिखने के लिए कृपया Google Chrome या Microsoft Edge ब्राउज़र खोलें।"
         : "For voice input, please use Google Chrome or Microsoft Edge browser.";
 
     default:
+      if (isPa) return "ਆਵਾਜ਼ ਦਰਜ ਕਰਨ ਵਿੱਚ ਸਮੱਸਿਆ ਆਈ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਬੋਲੋ।";
+      if (isMr) return "आवाज नोंदवण्यात अडचण आली. कृपया पुन्हा बोला.";
       return isHi
         ? "आवाज़ लिखने में समस्या आई। कृपया फिर से बोलें या नीचे विकल्प चुनें।"
         : "Could not capture speech. Please try speaking again or select an option below.";
@@ -152,16 +171,45 @@ export function getSpeechErrorMessage(errorCode: string, language: "en" | "hi"):
 }
 
 const DIGIT_WORDS: Record<string, string> = {
-  zero: "0", oh: "0", शून्य: "0", जीरो: "0",
-  one: "1", एक: "1",
-  two: "2", दो: "2",
-  three: "3", तीन: "3",
-  four: "4", चार: "4",
-  five: "5", पांच: "5", पाँच: "5",
-  six: "6", छह: "6", छः: "6",
-  seven: "7", सात: "7",
-  eight: "8", आठ: "8",
-  nine: "9", नौ: "9",
+  // English
+  zero: "0", oh: "0", nil: "0",
+  one: "1", won: "1",
+  two: "2", to: "2", too: "2",
+  three: "3",
+  four: "4", for: "4", fore: "4",
+  five: "5",
+  six: "6",
+  seven: "7",
+  eight: "8", ate: "8",
+  nine: "9",
+  // Hindi
+  शून्य: "0", जीरो: "0", सिफर: "0",
+  एक: "1",
+  दो: "2",
+  तीन: "3",
+  चार: "4",
+  पांच: "5", पाँच: "5",
+  छह: "6", छः: "6", छे: "6",
+  सात: "7",
+  आठ: "8",
+  नौ: "9", नो: "9",
+  // Punjabi
+  ਸਿਫ਼ਰ: "0", ਜ਼ੀਰੋ: "0",
+  ਇੱਕ: "1", ਇਕ: "1",
+  ਦੋ: "2",
+  ਤਿੰਨ: "3",
+  ਚਾਰ: "4",
+  ਪੰਜ: "5",
+  ਛੇ: "6",
+  ਸੱਤ: "7",
+  ਅੱਠ: "8",
+  ਨੌਂ: "9", ਨੌ: "9",
+  // Marathi
+  झिरो: "0",
+  दोन: "2",
+  पाच: "5",
+  सहा: "6",
+  नऊ: "9",
 };
 
 /**
@@ -182,7 +230,7 @@ export function normalizeSpokenDigits(spokenText: string): string {
 }
 
 /**
- * Matches spoken Hindi/English words to selectable choice card options.
+ * Matches spoken Hindi/English/Punjabi/Marathi words to selectable choice card options.
  */
 export function matchSpokenChoiceOption(
   spokenText: string,
@@ -192,16 +240,24 @@ export function matchSpokenChoiceOption(
   if (!text || !options.length) return null;
 
   const synonymMap: Record<string, string[]> = {
-    GENERAL: ["general", "gen", "सामान्य", "जनरल"],
-    OBC: ["obc", "other backward", "ओबीसी", "ओ बी सी", "पिछड़ा"],
-    SC: ["sc", "scheduled caste", "एस सी", "एससी", "अनुसूचित जाति"],
-    ST: ["st", "scheduled tribe", "एस टी", "एसटी", "अनुसूचित जनजाति", "जनजाति"],
-    SMALL_MARGINAL: ["small", "marginal", "लघु", "सीमांत", "छोटा", "दो हेक्टेयर", "5 एकड़"],
-    OTHER: ["other", "large", "अन्य", "बड़ा", "ज्यादा"],
-    KHARIF: ["kharif", "खरीफ", "धान", "मक्का", "कपास"],
-    RABI: ["rabi", "रबी", "गेहूं", "गेहूँ", "सरसों"],
-    NEW_LOAN: ["new", "fresh", "नया", "नई"],
-    RENEWAL: ["renew", "renewal", "limit", "नवीनीकरण", "बढ़ाना"],
+    GENERAL: ["general", "gen", "सामान्य", "जनरल", "खुला", "सर्वसाधारण", "ਜਨਰਲ", "ਆਮ"],
+    OBC: ["obc", "other backward", "ओबीसी", "ओ बी सी", "पिछड़ा", "इतर मागासवर्गीय", "ਪੱਛੜੀਆਂ"],
+    SC: ["sc", "scheduled caste", "एस सी", "एससी", "अनुसूचित जाति", "अनुसूचित जाती", "ਐਸਸੀ"],
+    ST: ["st", "scheduled tribe", "एस टी", "एसटी", "अनुसूचित जनजाति", "अनुसूचित जमाती", "ਐਸਟੀ"],
+    SMALL_MARGINAL: [
+      "small", "marginal", "लघु", "सीमांत", "छोटा", "दो हेक्टेयर", "5 एकड़",
+      "लहान", "अल्प", "अत्यल्प", "दोन हेक्टर", "पाच एकर",
+      "ਛੋਟਾ", "ਸੀਮਾਂਤ", "ਦੋ ਹੈਕਟੇਅਰ", "ਪੰਜ ਏਕੜ",
+    ],
+    OTHER: ["other", "large", "अन्य", "बड़ा", "ज्यादा", "मोठे", "इतर", "ਵੱਡਾ", "ਹੋਰ"],
+    KHARIF: ["kharif", "खरीफ", "धान", "मक्का", "कपास", "खरीप", "भात", "सोयाबीन", "ਖਰੀਫ਼", "ਝੋਨਾ"],
+    RABI: ["rabi", "रबी", "गेहूं", "गेहूँ", "सरसों", "रब्बी", "गहू", "हरभरा", "ਜਵਾਰ", "ਹਾੜ੍ਹੀ", "ਕਣਕ"],
+    NEW_LOAN: ["new", "fresh", "नया", "नई", "नवीन", "ਨਵਾਂ"],
+    RENEWAL: ["renew", "renewal", "limit", "नवीनीकरण", "बढ़ाना", "नूतनीकरण", "ਨਵੀਨੀਕਰਨ"],
+    SINGLE: ["single", "एकल", "खुद", "एकटा", "ਸਿੰਗਲ"],
+    JOINT: ["joint", "संयुक्त", "सांझा", "एकत्रित", "ਸਾਂਝਾ"],
+    YES: ["yes", "हाँ", "होय", "ਹਾਂ", "उपलब्ध", "सहमति", "सत्यापित", "हो"],
+    NO: ["no", "नहीं", "नाही", "ਨਹੀਂ", "अनुपलब्ध"],
   };
 
   for (const opt of options) {
@@ -248,16 +304,58 @@ export function startSpeechSession(options: SpeechSessionOptions): SpeechSession
   let noSpeechRetries = 0;
   let accumulatedText = "";
   let safetyTimer: any = null;
+  let debounceFinalizeTimer: any = null;
+  let audioStream: MediaStream | null = null;
+
+  // Activate hardware noise-suppression and echo cancellation on the audio input
+  if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+    try {
+      navigator.mediaDevices
+        .getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        })
+        .then((stream) => {
+          if (isExplicitlyStopped || hasFatalError) {
+            stream.getTracks().forEach((track) => track.stop());
+          } else {
+            audioStream = stream;
+          }
+        })
+        .catch(() => {
+          // Gracefully continue with standard recognition
+        });
+    } catch {
+      // ignore
+    }
+  }
 
   const cleanup = () => {
+    if (debounceFinalizeTimer) {
+      clearTimeout(debounceFinalizeTimer);
+      debounceFinalizeTimer = null;
+    }
     if (safetyTimer) {
       clearTimeout(safetyTimer);
       safetyTimer = null;
+    }
+    if (audioStream) {
+      try {
+        audioStream.getTracks().forEach((track) => track.stop());
+      } catch {}
+      audioStream = null;
     }
     options.onVolumeChange?.(0);
   };
 
   const deliverFinalResult = () => {
+    if (debounceFinalizeTimer) {
+      clearTimeout(debounceFinalizeTimer);
+      debounceFinalizeTimer = null;
+    }
     const trimmed = accumulatedText.trim();
     if (!resultDelivered && trimmed) {
       resultDelivered = true;
@@ -270,7 +368,14 @@ export function startSpeechSession(options: SpeechSessionOptions): SpeechSession
 
     try {
       recognition = new SpeechRecognitionClass();
-      recognition.lang = options.language === "hi" ? "hi-IN" : "en-IN";
+      recognition.lang =
+        options.language === "hi"
+          ? "hi-IN"
+          : options.language === "pa"
+          ? "pa-IN"
+          : options.language === "mr"
+          ? "mr-IN"
+          : "en-IN";
       // Single utterance (continuous: false) is vastly more reliable across Edge & Chrome
       recognition.continuous = options.continuous === true;
       recognition.interimResults = options.interimResults !== false;
@@ -312,6 +417,25 @@ export function startSpeechSession(options: SpeechSessionOptions): SpeechSession
           accumulatedText = fullTranscript;
           options.onVolumeChange?.(95);
           options.onInterim?.(accumulatedText);
+
+          // Fast noise-resilient debounce:
+          // In exam/presentation rooms, ambient sounds (fans, AC, room echo, murmurs)
+          // prevent the browser VAD from detecting natural silence, which causes a 4-8 second lag.
+          // Once the user has spoken, finalize automatically after 850ms of quiet.
+          if (debounceFinalizeTimer) {
+            clearTimeout(debounceFinalizeTimer);
+          }
+          debounceFinalizeTimer = setTimeout(() => {
+            if (!isExplicitlyStopped && !hasFatalError && accumulatedText.trim()) {
+              isExplicitlyStopped = true;
+              cleanup();
+              try {
+                recognition?.stop();
+              } catch {}
+              deliverFinalResult();
+              options.onEnd?.();
+            }
+          }, 850);
         }
       };
 
@@ -467,24 +591,40 @@ export function startAskAndListenSession(options: AskAndListenOptions): SpeechSe
 
   options.onPhaseChange?.("asking");
 
-  const activeText = options.language === "hi" ? options.questionHi : options.questionEn;
+  const activeText =
+    options.language === "hi"
+      ? options.questionHi
+      : options.language === "pa"
+      ? options.questionPa || options.questionHi || options.questionEn
+      : options.language === "mr"
+      ? options.questionMr || options.questionHi || options.questionEn
+      : options.questionEn;
   const isJsdom =
     typeof navigator !== "undefined" &&
     navigator.userAgent &&
     navigator.userAgent.includes("jsdom");
 
-  // Failsafe so if browser TTS stalls or is muted, mic still opens promptly
-  const estimatedMs = isJsdom ? 80 : Math.min(8000, Math.max(2200, activeText.length * 75));
+  // Failsafe timer: in case browser speech never starts (e.g., audio hardware muted or unsupported)
+  const initialTimeoutMs = isJsdom ? 80 : 7000;
   ttsFailsafeTimer = setTimeout(() => {
     beginListeningPhase();
-  }, estimatedMs);
+  }, initialTimeoutMs);
 
   cancelTts = speakSmartKisaanAudio({
     textHi: options.questionHi,
-    textHiPhonetic: options.questionHi,
+    textHiPhonetic: options.questionHiPhonetic || options.questionHi,
     textEn: options.questionEn,
-    language: options.language,
+    language: options.language === "en" ? "en" : "hi",
     rate: 0.92,
+    onStart: () => {
+      // Speech has actively started! Clear the initial timeout and allow up to 20s for natural sentence completion
+      if (ttsFailsafeTimer) {
+        clearTimeout(ttsFailsafeTimer);
+        ttsFailsafeTimer = setTimeout(() => {
+          beginListeningPhase();
+        }, 20000);
+      }
+    },
     onEnd: () => {
       beginListeningPhase();
     },

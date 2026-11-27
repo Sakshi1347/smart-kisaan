@@ -25,12 +25,16 @@ const Help = () => {
   }, [location.hash]);
 
   const helpSpokenText =
-    language === "hi"
+    language === "pa"
+      ? `${t("help.title")}। ${t("help.intro")}। ਪਹਿਲਾ ਕਦਮ: ${t("help.step1")} - ${t("help.step1Desc")}। ਦੂਜਾ ਕਦਮ: ${t("help.step2")} - ${t("help.step2Desc")}। ਤੀਜਾ ਕਦਮ: ${t("help.step3")} - ${t("help.step3Desc")}। ਚੌਥਾ ਕਦਮ: ${t("help.step4")} - ${t("help.step4Desc")}।`
+      : language === "mr"
+      ? `${t("help.title")}. ${t("help.intro")}. पहिली पायरी: ${t("help.step1")} - ${t("help.step1Desc")}. दुसरी पायरी: ${t("help.step2")} - ${t("help.step2Desc")}. तिसरी पायरी: ${t("help.step3")} - ${t("help.step3Desc")}. चौथी पायरी: ${t("help.step4")} - ${t("help.step4Desc")}.`
+      : language === "hi"
       ? `${t("help.title")}। ${t("help.intro")}। पहला कदम: ${t("help.step1")} - ${t("help.step1Desc")}। दूसरा कदम: ${t("help.step2")} - ${t("help.step2Desc")}। तीसरा कदम: ${t("help.step3")} - ${t("help.step3Desc")}। चौथा कदम: ${t("help.step4")} - ${t("help.step4Desc")}।`
       : `${t("help.title")}. ${t("help.intro")}. Step 1: ${t("help.step1")} - ${t("help.step1Desc")}. Step 2: ${t("help.step2")} - ${t("help.step2Desc")}. Step 3: ${t("help.step3")} - ${t("help.step3Desc")}. Step 4: ${t("help.step4")} - ${t("help.step4Desc")}.`;
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen pt-24 md:pt-28 pb-24 md:pb-12">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:font-headline focus:font-bold focus:text-primary-foreground focus:shadow-2xl focus:outline-none focus:ring-4 focus:ring-primary-foreground"
@@ -38,7 +42,7 @@ const Help = () => {
         {t("home.skipLink")}
       </a>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8 md:px-8 focus:outline-none">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl min-w-0 px-4 py-8 md:px-8 focus:outline-none">
         <Link
           to="/"
           className="mb-6 inline-flex min-h-11 items-center gap-2 text-base font-semibold text-primary"
@@ -67,7 +71,15 @@ const Help = () => {
         <div className="mb-8">
           <SectionTTSPlayer
             text={helpSpokenText}
-            title={language === "hi" ? "मदद निर्देश सुनें" : "Listen to Help Instructions"}
+            title={
+              language === "pa"
+                ? "ਮਦਦ ਨਿਰਦੇਸ਼ ਸੁਣੋ"
+                : language === "mr"
+                ? "मदत सूचना ऐका"
+                : language === "hi"
+                ? "मदद निर्देश सुनें"
+                : "Listen to Help Instructions"
+            }
           />
         </div>
 
@@ -101,9 +113,17 @@ const Help = () => {
               <BookOpen className="w-4 h-4 text-primary" aria-hidden="true" />
               <span>
                 {showDocDirectory
-                  ? language === "hi"
+                  ? language === "pa"
+                    ? "ਦਸਤਾਵੇਜ਼ ਗਾਈਡ ਛੁਪਾਓ"
+                    : language === "mr"
+                    ? "कागदपत्र मार्गदर्शक लपवा"
+                    : language === "hi"
                     ? "दस्तावेज़ गाइड छिपाएँ"
                     : "Hide Document Guide"
+                  : language === "pa"
+                  ? "ਦਸਤਾਵੇਜ਼ ਗਾਈਡ ਅਤੇ ਜਾਂਚ"
+                  : language === "mr"
+                  ? "कागदपत्र मार्गदर्शक आणि पडताळणी"
                   : language === "hi"
                   ? "दस्तावेज़ गाइड व सत्यापन"
                   : "Document Guide & Validation"}
@@ -113,7 +133,15 @@ const Help = () => {
 
           <ul className="mb-6 list-disc space-y-2 pl-6 text-base sm:text-lg">
             {commonDocs.map((doc) => (
-              <li key={doc.en}>{language === "hi" ? doc.hi : doc.en}</li>
+              <li key={doc.en}>
+                {language === "pa" && doc.pa
+                  ? doc.pa
+                  : language === "mr" && doc.mr
+                  ? doc.mr
+                  : language === "hi"
+                  ? doc.hi
+                  : doc.en}
+              </li>
             ))}
           </ul>
 
@@ -122,7 +150,13 @@ const Help = () => {
               to="/documents"
               className="inline-flex min-h-12 items-center justify-center rounded-xl px-5 py-3 font-headline font-bold gradient-primary text-primary-foreground"
             >
-              {language === "hi" ? "इंटरैक्टिव दस्तावेज़ चेकलिस्ट खोलें" : "Open Interactive Document Checklist"}
+              {language === "pa"
+                ? "ਦਸਤਾਵੇਜ਼ ਚੈੱਕਲਿਸਟ ਖੋਲ੍ਹੋ"
+                : language === "mr"
+                ? "कागदपत्रे तपासणी यादी उघडा"
+                : language === "hi"
+                ? "इंटरैक्टिव दस्तावेज़ चेकलिस्ट खोलें"
+                : "Open Interactive Document Checklist"}
             </Link>
             <Link
               to="/schemes"

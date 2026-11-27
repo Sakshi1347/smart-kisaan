@@ -5,15 +5,19 @@ import {
   findHindiVoice,
   findIndianVoice,
   findEnglishVoice,
+  findPunjabiVoice,
+  findMarathiVoice,
   isSpeechSynthesisSupported,
 } from "@/lib/speechSynthesisHelper";
 import AudioCaptionsViewer from "./AudioCaptionsViewer";
 
 export interface SectionTTSPlayerProps {
   /** The text content to read aloud */
-  text: string;
+  text?: string;
+  textToSpeak?: string;
   /** Optional title for the section being read */
   title?: string;
+  sectionTitle?: string;
   /** Optional broken-down sentences */
   sentences?: string[];
   /** Optional custom CSS classes */
@@ -26,11 +30,15 @@ export type TTSPlayState = "idle" | "playing" | "paused";
 
 export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
   text,
+  textToSpeak: propTextToSpeak,
   title,
+  sectionTitle: propSectionTitle,
   sentences,
   className = "",
   compact = false,
 }) => {
+  const effectiveText = text || propTextToSpeak || "";
+  const effectiveTitle = title || propSectionTitle || "";
   const { t, language } = useLanguage();
   const [playState, setPlayState] = useState<TTSPlayState>("idle");
   const [speechRate, setSpeechRate] = useState<number>(0.9);
@@ -66,7 +74,7 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
     try {
       window.speechSynthesis.cancel();
 
-      const textToSpeak = cleanTextForSpeech(text);
+      const textToSpeak = cleanTextForSpeech(effectiveText);
       if (!textToSpeak) return;
 
       const utterance = new SpeechSynthesisUtterance(textToSpeak);
@@ -82,6 +90,22 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
           utterance.lang = hindiVoice.lang || "hi-IN";
         } else {
           utterance.lang = "hi-IN";
+        }
+      } else if (language === "pa") {
+        const paVoice = findPunjabiVoice() || findHindiVoice() || findIndianVoice();
+        if (paVoice) {
+          utterance.voice = paVoice;
+          utterance.lang = paVoice.lang || "pa-IN";
+        } else {
+          utterance.lang = "pa-IN";
+        }
+      } else if (language === "mr") {
+        const mrVoice = findMarathiVoice() || findHindiVoice() || findIndianVoice();
+        if (mrVoice) {
+          utterance.voice = mrVoice;
+          utterance.lang = mrVoice.lang || "mr-IN";
+        } else {
+          utterance.lang = "mr-IN";
         }
       } else {
         const englishVoice = findIndianVoice() || findEnglishVoice();
@@ -148,7 +172,7 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
     utteranceRef.current = null;
   };
 
-  if (!text) {
+  if (!effectiveText) {
     return null;
   }
 
@@ -158,7 +182,7 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
     return null;
   }
 
-  const label = title ? `${t("tts.listenSection")}: ${title}` : t("tts.listen");
+  const label = effectiveTitle ? `${t("tts.listenSection")}: ${effectiveTitle}` : t("tts.listen");
 
   if (compact) {
     return (
@@ -242,7 +266,7 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
           </span>
           <div>
             <h4 className="font-headline text-xs sm:text-sm font-bold text-foreground">
-              {title ? `${t("tts.listenSection")}: ${title}` : t("tts.listen")}
+              {effectiveTitle ? `${t("tts.listenSection")}: ${effectiveTitle}` : t("tts.listen")}
             </h4>
             <span
               role="status"
@@ -353,10 +377,10 @@ export const SectionTTSPlayer: React.FC<SectionTTSPlayerProps> = ({
       {/* Embedded Captions / Transcript Drawer when toggled */}
       {showCaptions && (
         <AudioCaptionsViewer
-          text={text}
+          text={effectiveText}
           sentences={sentences}
           isSpeaking={playState === "playing"}
-          title={title}
+          title={effectiveTitle}
           defaultExpanded={true}
         />
       )}

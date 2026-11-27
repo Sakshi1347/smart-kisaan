@@ -1,6 +1,8 @@
 export type RequiredDoc = {
   en: string;
   hi: string;
+  pa?: string;
+  mr?: string;
   instructionsEn: string[];
   instructionsHi: string[];
   previewBasePath: string;
@@ -11,6 +13,8 @@ export const REQUIRED_DOCS: Record<string, RequiredDoc[]> = {
     {
       en: "Aadhaar Card",
       hi: "आधार कार्ड",
+      pa: "ਆਧਾਰ ਕਾਰਡ",
+      mr: "आधार कार्ड",
       instructionsEn: [
         "Keep the full front side visible with all four corners inside the frame.",
         "Make sure the name, Aadhaar number, and date of birth are readable.",
@@ -26,6 +30,8 @@ export const REQUIRED_DOCS: Record<string, RequiredDoc[]> = {
     {
       en: "Land Ownership Document",
       hi: "ज़मीन के कागज़ (7/12, खसरा / खतौनी)",
+      pa: "ਜ਼ਮੀਨ ਦੇ ਕਾਗਜ਼ਾਤ (ਫ਼ਰਦ/ਜਮ੍ਹਾਂਬੰਦੀ)",
+      mr: "जमिनीचे कागदपत्रे (७/१२, ८-अ)",
       instructionsEn: [
         "Upload the first page that shows survey, khasra, khata, or owner details.",
         "Keep seals, signatures, and registry numbers visible.",
@@ -41,6 +47,8 @@ export const REQUIRED_DOCS: Record<string, RequiredDoc[]> = {
     {
       en: "Bank Passbook",
       hi: "बैंक पासबुक",
+      pa: "ਬੈਂਕ ਪਾਸਬੁੱਕ",
+      mr: "बँक पासबुक",
       instructionsEn: [
         "Show the page with account holder name, account number, and IFSC.",
         "Keep bank name and branch details readable.",
@@ -56,6 +64,8 @@ export const REQUIRED_DOCS: Record<string, RequiredDoc[]> = {
     {
       en: "Kisan Registration",
       hi: "किसान पंजीकरण प्रमाण पत्र",
+      pa: "ਕਿਸਾਨ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਸਰਟੀਫਿਕੇਟ",
+      mr: "शेतकरी नोंदणी प्रमाणपत्र",
       instructionsEn: [
         "Keep the registration ID and farmer details visible.",
         "Include the issuing authority or scheme portal header if possible.",

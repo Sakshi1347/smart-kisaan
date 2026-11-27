@@ -28,6 +28,8 @@ import {
   AccessibilityRequirementId,
   PreferredInteractionMethod,
   deriveAccessibilitySettings,
+  getStoredFarmerAccount,
+  maskAadhaar,
 } from "@/lib/farmerAccount";
 import {
   startAskAndListenSession,
@@ -35,6 +37,23 @@ import {
   SpeechSession,
   VoiceConversationPhase,
 } from "@/lib/speechRecognitionHelper";
+
+export type RegistrationVoiceField =
+  | "name"
+  | "mobile"
+  | "state"
+  | "district"
+  | "subDistrict"
+  | "village"
+  | "aadhaar"
+  | "khataNo"
+  | "khasraNo"
+  | "areaHectares"
+  | "bankName"
+  | "accountNumber"
+  | "ifscCode"
+  | "assistantName"
+  | "assistantRole";
 
 interface CategoryOption {
   id: AccessibilityRequirementId;
@@ -229,10 +248,49 @@ const FarmerRegistration = () => {
   const [selectedRequirements, setSelectedRequirements] = useState<AccessibilityRequirementId[]>([]);
   const [preferredMethod, setPreferredMethod] = useState<PreferredInteractionMethod>("listen_audio");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [activeVoiceField, setActiveVoiceField] = useState<"name" | "mobile" | "district" | null>(null);
+  const [activeVoiceField, setActiveVoiceField] = useState<RegistrationVoiceField | null>(null);
   const [voicePhase, setVoicePhase] = useState<VoiceConversationPhase>("idle");
   const [micVolume, setMicVolume] = useState<number>(0);
   const speechSessionRef = useRef<SpeechSession | null>(null);
+
+  // Real Government Scheme Data Vault State
+  const [aadhaar, setAadhaar] = useState<string>("");
+  const [subDistrict, setSubDistrict] = useState<string>("");
+  const [village, setVillage] = useState<string>("");
+  const [khataNo, setKhataNo] = useState<string>("");
+  const [khasraNo, setKhasraNo] = useState<string>("");
+  const [areaHectares, setAreaHectares] = useState<string>("1.25");
+  const [ownershipType, setOwnershipType] = useState<"SINGLE" | "JOINT">("SINGLE");
+  const [bankName, setBankName] = useState<string>("State Bank of India");
+  const [accountNumber, setAccountNumber] = useState<string>("");
+  const [ifscCode, setIfscCode] = useState<string>("");
+  const [socialCategory, setSocialCategory] = useState<"GENERAL" | "OBC" | "SC" | "ST">("OBC");
+  const [farmerType, setFarmerType] = useState<"SMALL_MARGINAL" | "OTHER">("SMALL_MARGINAL");
+
+  // Load existing farmer account on mount if already registered
+  useEffect(() => {
+    const existing = getStoredFarmerAccount();
+    if (existing) {
+      if (existing.name) setName(existing.name);
+      if (existing.mobileNumber) setMobile(existing.mobileNumber);
+      if (existing.state) setStateName(existing.state);
+      if (existing.district) setDistrict(existing.district);
+      if (existing.requirements) setSelectedRequirements(existing.requirements);
+      if (existing.preferredMethod) setPreferredMethod(existing.preferredMethod);
+      if (existing.aadhaarNumber) setAadhaar(existing.aadhaarNumber);
+      if (existing.addressDetails?.subDistrict) setSubDistrict(existing.addressDetails.subDistrict);
+      if (existing.addressDetails?.village) setVillage(existing.addressDetails.village);
+      if (existing.landDetails?.khataNo) setKhataNo(existing.landDetails.khataNo);
+      if (existing.landDetails?.khasraNo) setKhasraNo(existing.landDetails.khasraNo);
+      if (existing.landDetails?.areaHectares) setAreaHectares(existing.landDetails.areaHectares);
+      if (existing.landDetails?.ownershipType) setOwnershipType(existing.landDetails.ownershipType);
+      if (existing.bankDetails?.bankName) setBankName(existing.bankDetails.bankName);
+      if (existing.bankDetails?.accountNumber) setAccountNumber(existing.bankDetails.accountNumber);
+      if (existing.bankDetails?.ifscCode) setIfscCode(existing.bankDetails.ifscCode);
+      if (existing.socialCategory) setSocialCategory(existing.socialCategory);
+      if (existing.farmerType) setFarmerType(existing.farmerType);
+    }
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -250,9 +308,120 @@ const FarmerRegistration = () => {
     });
   };
 
-  // Conversational Voice Q&A for registration fields:
+  const prompts: Record<
+    RegistrationVoiceField,
+    { hi: string; hiPhonetic?: string; pa: string; mr: string; en: string }
+  > = {
+    name: {
+      hi: "किसान का पूरा नाम क्या है? कृपया अपना नाम बोलिए।",
+      hiPhonetic: "kee-saan kaa poo-raa naam k'yaa heh? krip-yaa up-naa naam bo-lee-yeh.",
+      pa: "ਕਿਸਾਨ ਦਾ ਪੂਰਾ ਨਾਮ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਨਾਮ ਬੋਲੋ।",
+      mr: "शेतकऱ्याचे पूर्ण नाव काय आहे? कृपया आपले नाव सांगा.",
+      en: "What is your full name? Please speak your name after the prompt.",
+    },
+    mobile: {
+      hi: "आपका 10 अंकों का मोबाइल नंबर क्या है? कृपया बोलिए।",
+      hiPhonetic: "aap-kaa 10 unk-on kaa mo-baail num-burr k'yaa heh? krip-yaa bo-lee-yeh.",
+      pa: "ਤੁਹਾਡਾ 10 ਅੰਕਾਂ ਦਾ ਮੋਬਾਈਲ ਨੰਬਰ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ।",
+      mr: "आपला १० अंकी मोबाईल नंबर काय आहे? कृपया सांगा.",
+      en: "What is your 10-digit mobile number? Please speak the digits.",
+    },
+    state: {
+      hi: "आपका राज्य कौन सा है? कृपया राज्य का नाम बोलिए।",
+      hiPhonetic: "aap-kaa raaj-ya kown saa heh? krip-yaa raaj-ya kaa naam bo-lee-yeh.",
+      pa: "ਤੁਹਾਡਾ ਰਾਜ ਕਿਹੜਾ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਰਾਜ ਦਾ ਨਾਮ ਬੋਲੋ।",
+      mr: "आपले राज्य कोणते आहे? कृपया राज्याचे नाव सांगा.",
+      en: "Which state are you from? Please speak your state name.",
+    },
+    district: {
+      hi: "आप किस ज़िले से हैं? कृपया अपने ज़िले का नाम बोलिए।",
+      hiPhonetic: "aap kis zill-ay say hehn? krip-yaa up-nay zill-ay kaa naam bo-lee-yeh.",
+      pa: "ਤੁਸੀਂ ਕਿਸ ਜ਼ਿਲ੍ਹੇ ਤੋਂ ਹੋ? ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੇ ਜ਼ਿਲ੍ਹੇ ਦਾ ਨਾਮ ਬੋਲੋ।",
+      mr: "आपण कोणत्या जिल्ह्यातील आहात? कृपया आपल्या जिल्ह्याचे नाव सांगा.",
+      en: "Which district are you from? Please speak your district name.",
+    },
+    subDistrict: {
+      hi: "आपकी तहसील या उप-ज़िला क्या है? कृपया बोलिए।",
+      hiPhonetic: "aap-kee teh-seel yaa up zillaa k'yaa heh? krip-yaa bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੀ ਤਹਿਸੀਲ ਜਾਂ ਸਬ-ਡਵੀਜ਼ਨ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ।",
+      mr: "आपला तालुका किंवा उपविभाग कोणता आहे? कृपया सांगा.",
+      en: "What is your tehsil or sub-district? Please speak its name.",
+    },
+    village: {
+      hi: "आपके गाँव का नाम क्या है? कृपया बोलिए।",
+      hiPhonetic: "aap-kay gaanw kaa naam k'yaa heh? krip-yaa bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੇ ਪਿੰਡ ਦਾ ਨਾਮ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ।",
+      mr: "आपल्या गावाचे नाव काय आहे? कृपया सांगा.",
+      en: "What is the name of your village? Please speak it.",
+    },
+    aadhaar: {
+      hi: "आपका 12 अंकों का आधार नंबर क्या है? कृपया बोलिए।",
+      hiPhonetic: "aap-kaa 12 unk-on kaa aa-dhaar num-burr k'yaa heh? krip-yaa bo-lee-yeh.",
+      pa: "ਤੁਹਾਡਾ 12 ਅੰਕਾਂ ਦਾ ਆਧਾਰ ਨੰਬਰ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ।",
+      mr: "आपला १२ अंकी आधार क्रमांक काय आहे? कृपया सांगा.",
+      en: "What is your 12-digit Aadhaar number? Please speak the digits.",
+    },
+    khataNo: {
+      hi: "आपकी ज़मीन का खाता नंबर क्या है? बोलिए।",
+      hiPhonetic: "aap-kee zameen kaa khaa-taa num-burr k'yaa heh? bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੀ ਜ਼ਮੀਨ ਦਾ ਖਾਤਾ ਨੰਬਰ ਕੀ ਹੈ? ਬੋਲੋ।",
+      mr: "आपल्या जमिनीचा खाते क्रमांक काय आहे? सांगा.",
+      en: "What is your land khata or survey number? Please speak it.",
+    },
+    khasraNo: {
+      hi: "खसरा या प्लॉट नंबर क्या है? बोलिए।",
+      hiPhonetic: "khas-raa yaa plot num-burr k'yaa heh? bo-lee-yeh.",
+      pa: "ਖਸਰਾ ਜਾਂ ਪਲਾਟ ਨੰਬਰ ਕੀ ਹੈ? ਬੋਲੋ।",
+      mr: "खसरा किंवा गट क्रमांक काय आहे? सांगा.",
+      en: "What is your khasra or plot number? Please speak it.",
+    },
+    areaHectares: {
+      hi: "आपकी ज़मीन कितने हेक्टेयर है? जैसे 1.25 बोलिए।",
+      hiPhonetic: "aap-kee zameen kit-nay hectare heh? bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੀ ਜ਼ਮੀਨ ਕਿੰਨੇ ਹੈਕਟੇਅਰ ਹੈ? ਜਿਵੇਂ 1.25 ਬੋਲੋ।",
+      mr: "आपली जमीन किती हेक्टर आहे? उदा. १.२५ सांगा.",
+      en: "How many hectares is your land? e.g. 1.25 or 2.5.",
+    },
+    bankName: {
+      hi: "आपके बैंक का नाम क्या है? जैसे स्टेट बैंक ऑफ इंडिया बोलिए।",
+      hiPhonetic: "aap-kay bank kaa naam k'yaa heh? bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੇ ਬੈਂਕ ਦਾ ਨਾਮ ਕੀ ਹੈ? ਜਿਵੇਂ ਸਟੇਟ ਬੈਂਕ ਆਫ਼ ਇੰਡੀਆ ਬੋਲੋ।",
+      mr: "आपल्या बँकेचे नाव काय आहे? उदा. स्टेट बँक ऑफ इंडिया सांगा.",
+      en: "What is your bank name? e.g. State Bank of India.",
+    },
+    accountNumber: {
+      hi: "आपका बैंक खाता नंबर क्या है? कृपया बोलिए।",
+      hiPhonetic: "aap-kaa bank khaa-taa num-burr k'yaa heh? krip-yaa bo-lee-yeh.",
+      pa: "ਤੁਹਾਡਾ ਬੈਂਕ ਖਾਤਾ ਨੰਬਰ ਕੀ ਹੈ? ਕਿਰਪਾ ਕਰਕੇ ਬੋਲੋ।",
+      mr: "आपला बँक खाते क्रमांक काय आहे? कृपया सांगा.",
+      en: "What is your bank account number? Please speak the digits.",
+    },
+    ifscCode: {
+      hi: "आपकी बैंक शाखा का आईएफएससी कोड क्या है? बोलिए।",
+      hiPhonetic: "bank shaakhaa kaa IFSC code k'yaa heh? bo-lee-yeh.",
+      pa: "ਤੁਹਾਡੀ ਬੈਂਕ ਸ਼ਾਖਾ ਦਾ IFSC ਕੋਡ ਕੀ ਹੈ? ਬੋਲੋ।",
+      mr: "आपल्या बँक शाखेचा IFSC कोड काय आहे? सांगा.",
+      en: "What is your bank branch IFSC code? Please speak it.",
+    },
+    assistantName: {
+      hi: "सहायता कर रहे व्यक्ति का नाम क्या है? बोलिए।",
+      hiPhonetic: "sa-haa-ya-taa kar rahay vyakti kaa naam k'yaa heh? bo-lee-yeh.",
+      pa: "ਸਹਾਇਤਾ ਕਰ ਰਹੇ ਵਿਅਕਤੀ ਦਾ ਨਾਮ ਕੀ ਹੈ? ਬੋਲੋ।",
+      mr: "मदत करणाऱ्या व्यक्तीचे नाव काय आहे? सांगा.",
+      en: "What is the assistant or helper's name? Please speak it.",
+    },
+    assistantRole: {
+      hi: "सहायक का रिश्ता या पद क्या है? जैसे बेटा, बेटी या सीएससी मित्र बोलिए।",
+      hiPhonetic: "sa-haa-yak kaa rish-taa yaa pad k'yaa heh? bo-lee-yeh.",
+      pa: "ਸਹਾਇਕ ਦਾ ਰਿਸ਼ਤਾ ਜਾਂ ਭੂਮਿਕਾ ਕੀ ਹੈ? ਜਿਵੇਂ ਪੁੱਤਰ, ਧੀ ਜਾਂ ਸੀਐਸਸੀ ਮਿੱਤਰ ਬੋਲੋ।",
+      mr: "मदतनीसाचे नाते किंवा पद काय आहे? उदा. मुलगा, मुलगी किंवा सीएससी ऑपरेटर सांगा.",
+      en: "What is the assistant's relationship or role? e.g. Son, Daughter, or CSC operator.",
+    },
+  };
+
+  // Conversational Voice Q&A for all registration fields:
   // Website speaks question aloud -> waits -> listens -> writes farmer's reply.
-  const handleAskAndListenField = (field: "name" | "mobile" | "district") => {
+  const handleAskAndListenField = (field: RegistrationVoiceField) => {
     if (activeVoiceField === field && (voicePhase === "asking" || voicePhase === "listening")) {
       speechSessionRef.current?.stop();
       setActiveVoiceField(null);
@@ -266,20 +435,7 @@ const FarmerRegistration = () => {
     setActiveVoiceField(field);
     setVoicePhase("asking");
 
-    const prompts = {
-      name: {
-        hi: "किसान का पूरा नाम क्या है? कृपया अपना नाम बोलिए।",
-        en: "What is your full name? Please speak your name after the prompt.",
-      },
-      mobile: {
-        hi: "आपका 10 अंकों का मोबाइल नंबर क्या है? कृपया बोलिए।",
-        en: "What is your 10-digit mobile number? Please speak the digits.",
-      },
-      district: {
-        hi: "आप किस ज़िले से हैं? कृपया अपने ज़िले का नाम बोलिए।",
-        en: "Which district are you from? Please speak your district name.",
-      },
-    }[field];
+    const promptObj = prompts[field];
 
     const applyFieldText = (rawText: string) => {
       const cleaned = rawText.trim();
@@ -287,15 +443,59 @@ const FarmerRegistration = () => {
       if (field === "name") {
         setName(cleaned);
       } else if (field === "mobile") {
-        setMobile(normalizeSpokenDigits(cleaned).slice(0, 10));
+        const digits = normalizeSpokenDigits(cleaned).slice(0, 10);
+        setMobile(digits);
+        if (digits.length === 10) {
+          setTimeout(() => {
+            speechSessionRef.current?.stop();
+            setActiveVoiceField(null);
+            setVoicePhase("idle");
+          }, 450);
+        }
+      } else if (field === "state") {
+        setStateName(cleaned);
       } else if (field === "district") {
         setDistrict(cleaned);
+      } else if (field === "subDistrict") {
+        setSubDistrict(cleaned);
+      } else if (field === "village") {
+        setVillage(cleaned);
+      } else if (field === "aadhaar") {
+        const digits = normalizeSpokenDigits(cleaned).slice(0, 12);
+        setAadhaar(digits);
+        if (digits.length === 12) {
+          setTimeout(() => {
+            speechSessionRef.current?.stop();
+            setActiveVoiceField(null);
+            setVoicePhase("idle");
+          }, 450);
+        }
+      } else if (field === "khataNo") {
+        setKhataNo(normalizeSpokenDigits(cleaned) || cleaned);
+      } else if (field === "khasraNo") {
+        setKhasraNo(cleaned);
+      } else if (field === "areaHectares") {
+        const val = cleaned.replace(/[^\d.]/g, "");
+        setAreaHectares(val || cleaned);
+      } else if (field === "bankName") {
+        setBankName(cleaned);
+      } else if (field === "accountNumber") {
+        setAccountNumber(normalizeSpokenDigits(cleaned) || cleaned);
+      } else if (field === "ifscCode") {
+        setIfscCode(cleaned.replace(/[^a-zA-Z0-9]/g, "").toUpperCase());
+      } else if (field === "assistantName") {
+        setAssistantName(cleaned);
+      } else if (field === "assistantRole") {
+        setAssistantRole(cleaned);
       }
     };
 
     const session = startAskAndListenSession({
-      questionHi: prompts.hi,
-      questionEn: prompts.en,
+      questionHi: promptObj.hi,
+      questionHiPhonetic: promptObj.hiPhonetic,
+      questionEn: promptObj.en,
+      questionPa: promptObj.pa,
+      questionMr: promptObj.mr,
       language,
       onPhaseChange: (phase) => {
         setVoicePhase(phase);
@@ -325,6 +525,82 @@ const FarmerRegistration = () => {
   };
 
   const handleVoiceInputName = () => handleAskAndListenField("name");
+
+  // Reusable Voice Button next to any registration field
+  const renderVoiceButton = (field: RegistrationVoiceField, label: string) => {
+    const isFieldActive = activeVoiceField === field && (voicePhase === "asking" || voicePhase === "listening");
+    return (
+      <button
+        type="button"
+        onClick={() => handleAskAndListenField(field)}
+        aria-label={
+          isFieldActive
+            ? language === "hi"
+              ? `${label} माइक बंद करें`
+              : `Stop listening for ${label}`
+            : language === "hi"
+            ? `बोलकर ${label} दर्ज करें`
+            : `Speak ${label}`
+        }
+        className={`min-h-[48px] px-3.5 rounded-xl border flex items-center justify-center gap-1.5 font-bold text-xs shrink-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
+          isFieldActive
+            ? "bg-rose-600 text-white border-rose-600 shadow-md animate-pulse"
+            : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
+        }`}
+      >
+        <Mic className="w-4 h-4" aria-hidden="true" />
+        <span>
+          {isFieldActive
+            ? voicePhase === "asking"
+              ? language === "hi" ? "पूछ रहे हैं..." : language === "pa" ? "ਪੁੱਛ ਰਹੇ ਹਾਂ..." : language === "mr" ? "विचारत आहे..." : "Asking..."
+              : language === "hi" ? "बोलिए... (रोकें)" : language === "pa" ? "ਬੋਲੋ... (ਰੋਕੋ)" : language === "mr" ? "बोला... (थांबवा)" : "Speak... (Stop)"
+            : language === "hi" ? "बोलें" : language === "pa" ? "ਬੋਲੋ" : language === "mr" ? "बोला" : "Speak"}
+        </span>
+      </button>
+    );
+  };
+
+  // Reusable active voice status feedback
+  const renderActiveVoiceFeedback = (field: RegistrationVoiceField) => {
+    if (activeVoiceField !== field || (voicePhase !== "asking" && voicePhase !== "listening")) {
+      return null;
+    }
+    const currentPrompt = prompts[field];
+    const promptText =
+      language === "hi"
+        ? currentPrompt.hi
+        : language === "pa"
+        ? currentPrompt.pa
+        : language === "mr"
+        ? currentPrompt.mr
+        : currentPrompt.en;
+
+    return (
+      <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30 text-xs font-semibold space-y-1.5 animate-fade-in">
+        <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping inline-block" />
+            <span>
+              {voicePhase === "asking"
+                ? `🔊 ${language === "hi" ? "सवाल पूछा जा रहा है:" : "Asking:"} "${promptText}"`
+                : micVolume >= 50
+                ? (language === "hi" ? "🔊 आवाज़ मिल रही है — बोलते रहें..." : "🔊 Hearing your voice...")
+                : (language === "hi" ? "🎙️ माइक तैयार है — अभी बोलें..." : "🎙️ Ready — speak now...")}
+            </span>
+          </div>
+          <span className="text-[10px] font-mono text-emerald-600/80 dark:text-emerald-400/80">
+            {voicePhase === "asking" ? "Asking" : "Listening"}
+          </span>
+        </div>
+        <div className="w-full bg-emerald-950/40 rounded-full h-1.5 overflow-hidden">
+          <div
+            className="bg-emerald-500 h-full transition-all duration-100 rounded-full"
+            style={{ width: `${voicePhase === "asking" ? 25 : Math.max(15, Math.min(100, micVolume))}%` }}
+          />
+        </div>
+      </div>
+    );
+  };
 
   // Step 1 Validation
   const handleNextStep1 = () => {
@@ -360,6 +636,34 @@ const FarmerRegistration = () => {
       assistantRole: isAssisted ? assistantRole.trim() : undefined,
       requirements: selectedRequirements,
       preferredMethod,
+
+      // Real Government Scheme Data Vault
+      aadhaarNumber: aadhaar.trim() || undefined,
+      aadhaarMasked: maskAadhaar(aadhaar),
+      addressDetails: {
+        village: village.trim() || undefined,
+        subDistrict: subDistrict.trim() || undefined,
+        district: district.trim() || undefined,
+        state: stateName.trim() || undefined,
+      },
+      bankDetails: {
+        bankName: bankName.trim() || "State Bank of India",
+        accountNumber: accountNumber.trim() || undefined,
+        ifscCode: ifscCode.trim() || undefined,
+        isAadhaarLinked: true,
+      },
+      landDetails: {
+        state: stateName.trim() || undefined,
+        district: district.trim() || undefined,
+        subDistrict: subDistrict.trim() || undefined,
+        village: village.trim() || undefined,
+        khataNo: khataNo.trim() || undefined,
+        khasraNo: khasraNo.trim() || undefined,
+        areaHectares: areaHectares.trim() || "1.25",
+        ownershipType,
+      },
+      socialCategory,
+      farmerType,
     });
 
     navigate("/dashboard");
@@ -367,26 +671,42 @@ const FarmerRegistration = () => {
 
   const derivedPreview = deriveAccessibilitySettings(selectedRequirements, preferredMethod);
 
-  // Audio prompt text for each step
+  // Audio prompt text for each step in all 4 supported languages
   const step1Speech =
     language === "hi"
       ? "चरण एक: सामान्य जानकारी। अपना नाम बोलें या लिखें। अपनी पसंदीदा भाषा चुनें और मोबाइल नंबर दर्ज करें।"
+      : language === "pa"
+      ? "ਪੜਾਅ ਇਕ: ਮੁੱਢਲੀ ਜਾਣਕਾਰੀ। ਆਪਣਾ ਨਾਮ ਬੋਲੋ ਜਾਂ ਲਿਖੋ, ਭਾਸ਼ਾ ਚੁਣੋ ਅਤੇ ਮੋਬਾਈਲ ਨੰਬਰ ਦਰਜ ਕਰੋ।"
+      : language === "mr"
+      ? "टप्पा एक: मूलभूत माहिती. आपले नाव बोला किंवा लिहा, भाषा निवडा आणि मोबाईल नंबर नोंदवा."
       : "Step 1: Basic Information. Speak or type your name, select preferred language, and enter mobile number.";
 
   const step2Speech =
     language === "hi"
       ? "चरण दो: आपको किस प्रकार की सहायता चाहिए? देखने, सुनने, पढ़ने, बोलने या चलने की सहायता के विकल्प चुनें।"
+      : language === "pa"
+      ? "ਪੜਾਅ ਦੋ: ਤੁਹਾਨੂੰ ਕਿਸ ਤਰ੍ਹਾਂ ਦੀ ਸਹਾਇਤਾ ਚਾਹੀਦੀ ਹੈ? ਦੇਖਣ, ਸੁਣਨ, ਪੜ੍ਹਨ ਜਾਂ ਚੱਲਣ ਦੇ ਵਿਕਲਪ ਚੁਣੋ।"
+      : language === "mr"
+      ? "टप्पा दोन: आपल्याला कोणत्या प्रकारची मदत हवी आहे? पाहणे, ऐकणे, वाचणे किंवा चालण्याचे पर्याय निवडा."
       : "Step 2: What kind of assistance would make this easier for you? Select hearing, visual, reading, speech, or mobility options.";
 
   const step3Speech =
     language === "hi"
       ? "चरण तीन: ऐप चलाने का पसंदीदा तरीका। सुनकर, बोलकर, चित्र देखकर, सरल पाठ पढ़कर, या बड़े बटन दबाकर।"
+      : language === "pa"
+      ? "ਪੜਾਅ ਤਿੰਨ: ਐਪ ਚਲਾਉਣ ਦਾ ਤਰੀਕਾ। ਸੁਣ ਕੇ, ਬੋਲ ਕੇ, ਤਸਵੀਰਾਂ ਦੇਖ ਕੇ ਜਾਂ ਵੱਡੇ ਬਟਨ ਦਬਾ ਕੇ।"
+      : language === "mr"
+      ? "टप्पा तीन: ॲप वापरण्याची पद्धत. ऐकून, बोलून, चित्रे पाहून किंवा मोठी बटणे दाबून."
       : "Step 3: Preferred interaction method. Choose listening to audio, speaking, viewing pictures, reading text, or large buttons.";
 
   const step4Speech =
     language === "hi"
-      ? `चरण चार: समीक्षा। किसान का नाम ${name}। आपकी चुनी गई सेटिंग्स स्वतः लागू की जा रही हैं।`
-      : `Step 4: Review and confirmation for farmer ${name}. Your chosen accommodations are being applied.`;
+      ? `चरण चार: समीक्षा। किसान का नाम ${name || "किसान"}। आपकी चुनी गई सेटिंग्स स्वतः लागू की जा रही हैं।`
+      : language === "pa"
+      ? `ਪੜਾਅ ਚਾਰ: ਸਮੀਖਿਆ। ਕਿਸਾਨ ਦਾ ਨਾਮ ${name || "ਕਿਸਾਨ"}। ਤੁਹਾਡੀਆਂ ਚੁਣੀਆਂ ਗਈਆਂ ਸੈਟਿੰਗਾਂ ਲਾਗੂ ਹੋ ਰਹੀਆਂ ਹਨ।`
+      : language === "mr"
+      ? `टप्पा चार: पुनरावलोकन. शेतकऱ्याचे नाव ${name || "शेतकरी"}. आपली निवडलेली सेटिंग्ज लागू केली जात आहेत.`
+      : `Step 4: Review and confirmation for farmer ${name || "Farmer"}. Your chosen accommodations are being applied.`;
 
   return (
     <div className="min-h-screen pt-24 pb-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
@@ -448,6 +768,7 @@ const FarmerRegistration = () => {
             </span>
           </div>
           <SectionTTSPlayer
+            compact
             textToSpeak={
               step === 1
                 ? step1Speech
@@ -507,6 +828,45 @@ const FarmerRegistration = () => {
             <p className="text-xs sm:text-sm text-on-surface-variant">
               {t("reg.step1Desc")}
             </p>
+
+            {/* Voice Assistant Callout Banner */}
+            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Volume2 className="w-5 h-5 animate-pulse" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-foreground">
+                    {language === "hi"
+                      ? "बोलकर फॉर्म भरें एवं आवाज़ सुनें (Voice Assistant Active)"
+                      : language === "pa"
+                      ? "ਬੋਲ ਕੇ ਫਾਰਮ ਭਰੋ ਅਤੇ ਆਵਾਜ਼ ਸੁਣੋ (ਵੌਇਸ ਸਹਾਇਕ)"
+                      : language === "mr"
+                      ? "बोलून फॉर्म भरा आणि आवाज ऐका (व्हॉइस सहाय्यक)"
+                      : "Voice Assistant: Speak to Fill Form & Listen Aloud"}
+                  </h3>
+                  <p className="text-xs text-on-surface-variant">
+                    {language === "hi"
+                      ? "हर खाने के सामने दिए गए माइक बटन को दबाएँ — वेबसाइट सवाल पूछेगी और आपका जवाब खुद लिखेगी।"
+                      : language === "pa"
+                      ? "ਹਰੇਕ ਖਾਨੇ ਦੇ ਸਾਹਮਣੇ ਮਾਈਕ ਬਟਨ ਦਬਾਓ — ਵੈੱਬਸਾਈਟ ਸਵਾਲ ਪੁੱਛੇਗੀ ਅਤੇ ਤੁਹਾਡਾ ਜਵਾਬ ਲਿਖੇਗੀ।"
+                      : language === "mr"
+                      ? "प्रत्येक फील्डसमोरील माईक बटण दाबा — वेबसाइट प्रश्न विचारेल आणि तुमचे उत्तर नोंदवेल."
+                      : "Tap any mic button to hear the question spoken aloud and speak your answer."}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleAskAndListenField("name")}
+                className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shrink-0 shadow-sm"
+              >
+                <Mic className="w-4 h-4" />
+                <span>
+                  {language === "hi" ? "बोलना शुरू करें" : language === "pa" ? "ਬੋਲਣਾ ਸ਼ੁਰੂ ਕਰੋ" : language === "mr" ? "बोलणे सुरू करा" : "Start Voice Entry"}
+                </span>
+              </button>
+            </div>
 
             {/* Farmer Name Field with Voice STT Button */}
             <div className="space-y-2">
@@ -619,40 +979,36 @@ const FarmerRegistration = () => {
               </div>
             </div>
 
-            {/* Preferred Language Toggle */}
+            {/* Preferred Language Toggle (All 4 Languages) */}
             <div className="space-y-2">
               <span className="block text-sm font-bold text-foreground">{t("reg.languageLabel")}</span>
-              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label={t("reg.languageLabel")}>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={language === "hi"}
-                  onClick={() => setLanguage("hi")}
-                  className={`min-h-[52px] p-3.5 rounded-2xl border text-sm font-bold flex items-center justify-center gap-2.5 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
-                    language === "hi"
-                      ? "bg-primary/20 border-primary text-primary shadow-sm"
-                      : "bg-surface-highest border-border/40 text-on-surface-variant hover:bg-surface-high"
-                  }`}
-                >
-                  <span className="text-base">🇮🇳</span>
-                  <span>हिन्दी (Hindi)</span>
-                  {language === "hi" && <Check className="w-4 h-4 ml-1" />}
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={language === "en"}
-                  onClick={() => setLanguage("en")}
-                  className={`min-h-[52px] p-3.5 rounded-2xl border text-sm font-bold flex items-center justify-center gap-2.5 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
-                    language === "en"
-                      ? "bg-primary/20 border-primary text-primary shadow-sm"
-                      : "bg-surface-highest border-border/40 text-on-surface-variant hover:bg-surface-high"
-                  }`}
-                >
-                  <span className="text-base">🌐</span>
-                  <span>English</span>
-                  {language === "en" && <Check className="w-4 h-4 ml-1" />}
-                </button>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5" role="radiogroup" aria-label={t("reg.languageLabel")}>
+                {[
+                  { id: "hi", icon: "🇮🇳", label: "हिन्दी (Hindi)" },
+                  { id: "pa", icon: "🌾", label: "ਪੰਜਾਬੀ (Punjabi)" },
+                  { id: "mr", icon: "🚩", label: "मराठी (Marathi)" },
+                  { id: "en", icon: "🌐", label: "English" },
+                ].map((langItem) => {
+                  const isSelected = language === langItem.id;
+                  return (
+                    <button
+                      key={langItem.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setLanguage(langItem.id as any)}
+                      className={`min-h-[52px] p-3 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
+                        isSelected
+                          ? "bg-primary/20 border-primary text-primary shadow-sm ring-1 ring-primary/40"
+                          : "bg-surface-highest border-border/40 text-on-surface-variant hover:bg-surface-high"
+                      }`}
+                    >
+                      <span>{langItem.icon}</span>
+                      <span>{langItem.label}</span>
+                      {isSelected && <Check className="w-3.5 h-3.5 ml-0.5" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -674,33 +1030,9 @@ const FarmerRegistration = () => {
                     className="w-full min-h-[52px] bg-surface-highest pl-11 pr-4 rounded-2xl text-sm sm:text-base text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-4 focus:ring-primary/40 border border-border/40 font-medium"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleAskAndListenField("mobile")}
-                  aria-label={language === "hi" ? "बोलकर फ़ोन अंक दर्ज करें" : "Speak phone digits"}
-                  className={`min-h-[52px] px-4 rounded-2xl border flex items-center justify-center gap-2 font-bold text-xs sm:text-sm shrink-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
-                    activeVoiceField === "mobile"
-                      ? "bg-rose-600 text-white border-rose-600 shadow-md animate-pulse"
-                      : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
-                  }`}
-                >
-                  <Mic className="w-5 h-5" aria-hidden="true" />
-                  <span>
-                    {activeVoiceField === "mobile"
-                      ? voicePhase === "asking"
-                        ? (language === "hi" ? "पूछ रहे हैं..." : "Asking...")
-                        : (language === "hi" ? "बोलिए... (रोकें)" : "Speak... (Stop)")
-                      : (language === "hi" ? "बोलें" : "Speak")}
-                  </span>
-                </button>
+                {renderVoiceButton("mobile", language === "hi" ? "मोबाइल" : "mobile")}
               </div>
-              {activeVoiceField === "mobile" && (
-                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {voicePhase === "asking"
-                    ? (language === "hi" ? "🔊 सवाल: \"आपका 10 अंकों का मोबाइल नंबर क्या है?\"" : "🔊 Asking: \"What is your 10-digit mobile number?\"")
-                    : (language === "hi" ? "🎙️ अब 10 अंकों का मोबाइल नंबर बोलें..." : "🎙️ Now speak your 10-digit mobile number...")}
-                </p>
-              )}
+              {renderActiveVoiceFeedback("mobile")}
               {/* Quick Spoken Mobile Samples */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <span className="text-[11px] text-on-surface-variant font-medium">
@@ -733,17 +1065,21 @@ const FarmerRegistration = () => {
                   <label htmlFor="farmer-state-input" className="block text-sm font-bold text-foreground">
                     {t("reg.stateLabel")}
                   </label>
-                  <div className="relative">
-                    <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant pointer-events-none" />
-                    <input
-                      id="farmer-state-input"
-                      type="text"
-                      value={stateName}
-                      onChange={(e) => setStateName(e.target.value)}
-                      placeholder={t("reg.statePlaceholder")}
-                      className="w-full min-h-[52px] bg-surface-highest pl-11 pr-4 rounded-2xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-4 focus:ring-primary/40 border border-border/40 font-medium"
-                    />
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-on-surface-variant pointer-events-none" />
+                      <input
+                        id="farmer-state-input"
+                        type="text"
+                        value={stateName}
+                        onChange={(e) => setStateName(e.target.value)}
+                        placeholder={t("reg.statePlaceholder")}
+                        className="w-full min-h-[52px] bg-surface-highest pl-11 pr-4 rounded-2xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-4 focus:ring-primary/40 border border-border/40 font-medium"
+                      />
+                    </div>
+                    {renderVoiceButton("state", t("reg.stateLabel"))}
                   </div>
+                  {renderActiveVoiceFeedback("state")}
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="farmer-district-input" className="block text-sm font-bold text-foreground">
@@ -758,20 +1094,9 @@ const FarmerRegistration = () => {
                       placeholder={t("reg.districtPlaceholder")}
                       className="flex-1 min-h-[52px] bg-surface-highest px-4 rounded-2xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-4 focus:ring-primary/40 border border-border/40 font-medium"
                     />
-                    <button
-                      type="button"
-                      onClick={() => handleAskAndListenField("district")}
-                      aria-label={language === "hi" ? "बोलकर स्थान दर्ज करें" : "Speak locality"}
-                      className={`min-h-[52px] px-3 rounded-2xl border flex items-center justify-center gap-1.5 font-bold text-xs shrink-0 transition-all focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary ${
-                        activeVoiceField === "district"
-                          ? "bg-rose-600 text-white border-rose-600 animate-pulse"
-                          : "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
-                      }`}
-                    >
-                      <Mic className="w-4 h-4" aria-hidden="true" />
-                      <span>{activeVoiceField === "district" ? (language === "hi" ? "सुन रहे हैं" : "Active") : (language === "hi" ? "बोलें" : "Speak")}</span>
-                    </button>
+                    {renderVoiceButton("district", t("reg.districtLabel"))}
                   </div>
+                  {renderActiveVoiceFeedback("district")}
                 </div>
               </div>
               {/* Quick Spoken Location Samples */}
@@ -804,6 +1129,235 @@ const FarmerRegistration = () => {
               </div>
             </div>
 
+            {/* Real Government Scheme Information Vault */}
+            <div className="pt-4 border-t border-border/40 space-y-4">
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 space-y-1">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <h3 className="font-headline font-bold text-sm sm:text-base text-foreground">
+                    {language === "hi"
+                      ? "सरकारी योजना डेटा वॉल्ट (Aadhaar, Land, Bank Data)"
+                      : "Government Scheme Data Vault (Aadhaar, Land & Bank)"}
+                  </h3>
+                </div>
+                <p className="text-xs text-on-surface-variant leading-relaxed">
+                  {language === "hi"
+                    ? "यह जानकारी स्मार्ट किसान के डेटाबेस में सुरक्षित रहेगी ताकि पीएम-किसान या अन्य योजनाओं के लिए आपको बार-बार सरकारी फॉर्म न भरना पड़े।"
+                    : "This information is securely stored in our database and automatically reused across all official schemes so you never have to re-enter details."}
+                </p>
+              </div>
+
+              {/* Aadhaar Number */}
+              <div className="space-y-1.5">
+                <label htmlFor="farmer-aadhaar-input" className="block text-xs font-bold uppercase tracking-wider text-foreground">
+                  {language === "hi" ? "12 अंकों का आधार नंबर" : "12-Digit Aadhaar Number"}
+                </label>
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <ShieldCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400 pointer-events-none" />
+                    <input
+                      id="farmer-aadhaar-input"
+                      type="text"
+                      value={aadhaar}
+                      onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                      placeholder="e.g. 548291043821"
+                      maxLength={12}
+                      className="w-full min-h-[48px] bg-surface-highest pl-10 pr-4 rounded-xl text-xs sm:text-sm text-foreground font-mono placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                  {renderVoiceButton("aadhaar", language === "hi" ? "आधार" : "Aadhaar")}
+                </div>
+                {renderActiveVoiceFeedback("aadhaar")}
+                {aadhaar && (
+                  <p className="text-[11px] text-on-surface-variant">
+                    {language === "hi" ? "गोपनीय प्रदर्शन: " : "Protected Display: "}
+                    <span className="font-mono font-bold text-primary">{maskAadhaar(aadhaar)}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Tehsil and Village */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-tehsil-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "तहसील / उप-ज़िला" : "Sub-District / Tehsil"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-tehsil-input"
+                      type="text"
+                      value={subDistrict}
+                      onChange={(e) => setSubDistrict(e.target.value)}
+                      placeholder="e.g. Pindra"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("subDistrict", language === "hi" ? "तहसील" : "Tehsil")}
+                  </div>
+                  {renderActiveVoiceFeedback("subDistrict")}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-village-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "गाँव का नाम" : "Village"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-village-input"
+                      type="text"
+                      value={village}
+                      onChange={(e) => setVillage(e.target.value)}
+                      placeholder="e.g. Karoma"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("village", language === "hi" ? "गाँव" : "Village")}
+                  </div>
+                  {renderActiveVoiceFeedback("village")}
+                </div>
+              </div>
+
+              {/* Land Details: Khata, Khasra, Area */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-khata-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "खाता संख्या" : "Khata / Survey No."}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-khata-input"
+                      type="text"
+                      value={khataNo}
+                      onChange={(e) => setKhataNo(e.target.value)}
+                      placeholder="e.g. 124"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("khataNo", language === "hi" ? "खाता" : "Khata")}
+                  </div>
+                  {renderActiveVoiceFeedback("khataNo")}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-khasra-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "खसरा संख्या" : "Khasra / Plot No."}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-khasra-input"
+                      type="text"
+                      value={khasraNo}
+                      onChange={(e) => setKhasraNo(e.target.value)}
+                      placeholder="e.g. 58/2"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("khasraNo", language === "hi" ? "खसरा" : "Khasra")}
+                  </div>
+                  {renderActiveVoiceFeedback("khasraNo")}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-area-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "रकबा (हेक्टेयर में)" : "Area (in Hectares)"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-area-input"
+                      type="text"
+                      value={areaHectares}
+                      onChange={(e) => setAreaHectares(e.target.value)}
+                      placeholder="e.g. 1.25"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("areaHectares", language === "hi" ? "रकबा" : "Area")}
+                  </div>
+                  {renderActiveVoiceFeedback("areaHectares")}
+                </div>
+              </div>
+
+              {/* Bank Details: Bank Name, Account, IFSC */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-bankname-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "बैंक का नाम" : "Bank Name"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-bankname-input"
+                      type="text"
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="e.g. State Bank of India"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("bankName", language === "hi" ? "बैंक" : "Bank")}
+                  </div>
+                  {renderActiveVoiceFeedback("bankName")}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-acct-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "बैंक खाता संख्या" : "Account Number"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-acct-input"
+                      type="text"
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value)}
+                      placeholder="e.g. 30129485712"
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground font-mono placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("accountNumber", language === "hi" ? "खाता" : "Account")}
+                  </div>
+                  {renderActiveVoiceFeedback("accountNumber")}
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="farmer-ifsc-input" className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "IFSC कोड" : "IFSC Code"}
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="farmer-ifsc-input"
+                      type="text"
+                      value={ifscCode}
+                      onChange={(e) => setIfscCode(e.target.value.toUpperCase())}
+                      placeholder="e.g. SBIN0001234"
+                      maxLength={11}
+                      className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground font-mono uppercase placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                    />
+                    {renderVoiceButton("ifscCode", "IFSC")}
+                  </div>
+                  {renderActiveVoiceFeedback("ifscCode")}
+                </div>
+              </div>
+
+              {/* Social Category & Farmer Classification */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "सामाजिक वर्ग (Category)" : "Social Category"}
+                  </label>
+                  <select
+                    value={socialCategory}
+                    onChange={(e) => setSocialCategory(e.target.value as any)}
+                    className="w-full min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground border border-border/40 focus:ring-2 focus:ring-primary font-medium"
+                  >
+                    <option value="GENERAL">General (सामान्य)</option>
+                    <option value="OBC">OBC (अन्य पिछड़ा वर्ग)</option>
+                    <option value="SC">SC (अनुसूचित जाति)</option>
+                    <option value="ST">ST (अनुसूचित जनजाति)</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-foreground">
+                    {language === "hi" ? "किसान प्रकार (Farmer Type)" : "Farmer Classification"}
+                  </label>
+                  <select
+                    value={farmerType}
+                    onChange={(e) => setFarmerType(e.target.value as any)}
+                    className="w-full min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground border border-border/40 focus:ring-2 focus:ring-primary font-medium"
+                  >
+                    <option value="SMALL_MARGINAL">Small & Marginal (लघु एवं सीमांत ≤ 2 Ha)</option>
+                    <option value="OTHER">Others (अन्य किसान &gt; 2 Ha)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
             {/* Assisted Registration Checkbox */}
             <div className="pt-2 border-t border-border/40 space-y-4">
               <label className="flex items-start gap-3.5 p-4 rounded-2xl bg-surface-highest/60 hover:bg-surface-highest cursor-pointer border border-border/40 min-h-[52px]">
@@ -832,27 +1386,35 @@ const FarmerRegistration = () => {
                     <label htmlFor="assistant-name" className="block text-xs font-bold text-foreground">
                       {t("reg.assistantName")}
                     </label>
-                    <input
-                      id="assistant-name"
-                      type="text"
-                      value={assistantName}
-                      onChange={(e) => setAssistantName(e.target.value)}
-                      placeholder={t("reg.assistantNamePlaceholder")}
-                      className="w-full min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="assistant-name"
+                        type="text"
+                        value={assistantName}
+                        onChange={(e) => setAssistantName(e.target.value)}
+                        placeholder={t("reg.assistantNamePlaceholder")}
+                        className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                      />
+                      {renderVoiceButton("assistantName", language === "hi" ? "सहायक का नाम" : "Assistant Name")}
+                    </div>
+                    {renderActiveVoiceFeedback("assistantName")}
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="assistant-role" className="block text-xs font-bold text-foreground">
                       {t("reg.assistantRole")}
                     </label>
-                    <input
-                      id="assistant-role"
-                      type="text"
-                      value={assistantRole}
-                      onChange={(e) => setAssistantRole(e.target.value)}
-                      placeholder={t("reg.assistantRolePlaceholder")}
-                      className="w-full min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
-                    />
+                    <div className="flex items-center gap-2">
+                      <input
+                        id="assistant-role"
+                        type="text"
+                        value={assistantRole}
+                        onChange={(e) => setAssistantRole(e.target.value)}
+                        placeholder={t("reg.assistantRolePlaceholder")}
+                        className="flex-1 min-h-[48px] bg-surface-highest px-3.5 rounded-xl text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant border border-border/40 focus:ring-2 focus:ring-primary"
+                      />
+                      {renderVoiceButton("assistantRole", language === "hi" ? "सहायक का पद" : "Assistant Role")}
+                    </div>
+                    {renderActiveVoiceFeedback("assistantRole")}
                   </div>
                 </div>
               )}
@@ -1050,16 +1612,45 @@ const FarmerRegistration = () => {
 
             {/* Summary Cards */}
             <div className="p-5 rounded-2xl bg-surface-highest/50 border border-border/40 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/30 pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/30 pb-3">
                 <div>
                   <span className="text-xs text-on-surface-variant">{t("reg.nameLabel")}:</span>
                   <p className="text-base sm:text-lg font-bold text-foreground">{name}</p>
                 </div>
-                <div className="text-left sm:text-right">
-                  <span className="text-xs text-on-surface-variant">{t("reg.languageLabel")}:</span>
-                  <p className="text-sm font-bold text-primary">
-                    {language === "hi" ? "हिन्दी (Hindi)" : "English"}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <SectionTTSPlayer
+                    compact
+                    textToSpeak={
+                      language === "hi"
+                        ? `पंजीकरण विवरण: किसान का नाम ${name || "अज्ञात"}। भाषा हिन्दी। मोबाइल ${mobile || "दर्ज नहीं"}। ज़िला ${district || ""} ${stateName || ""}। आधार नंबर ${aadhaar ? maskAadhaar(aadhaar) : "दर्ज नहीं"}। बैंक ${bankName || ""}। यदि सभी विवरण सही हैं, तो पंजीकरण पूरा करें बटन दबाएं।`
+                        : language === "pa"
+                        ? `ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਵੇਰਵੇ: ਕਿਸਾਨ ਦਾ ਨਾਮ ${name || "ਅਣਪਛਾਤਾ"}। ਭਾਸ਼ਾ ਪੰਜਾਬੀ। ਮੋਬਾਈਲ ${mobile || "ਦਰਜ ਨਹੀਂ"}। ਜ਼ਿਲ੍ਹਾ ${district || ""} ${stateName || ""}। ਆਧਾਰ ${aadhaar ? maskAadhaar(aadhaar) : "ਦਰਜ ਨਹੀਂ"}। ਬੈਂਕ ${bankName || ""}। ਜੇਕਰ ਸਭ ਕੁਝ ਠੀਕ ਹੈ, ਤਾਂ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਪੂਰੀ ਕਰੋ ਬਟਨ ਦਬਾਓ।`
+                        : language === "mr"
+                        ? `नोंदणी तपशील: शेतकऱ्याचे नाव ${name || "अज्ञात"}. भाषा मराठी. मोबाईल ${mobile || "नोंदवलेला नाही"}. जिल्हा ${district || ""} ${stateName || ""}. आधार ${aadhaar ? maskAadhaar(aadhaar) : "नोंदवलेला नाही"}. बँक ${bankName || ""}. सर्व तपशील योग्य असल्यास नोंदणी पूर्ण करा बटण दाबा.`
+                        : `Registration details: Farmer name ${name || "Unknown"}. Mobile ${mobile || "Not entered"}. Location ${[district, stateName].filter(Boolean).join(", ") || "Not entered"}. Aadhaar ${aadhaar ? maskAadhaar(aadhaar) : "Not entered"}. Bank ${bankName || ""}. Click complete registration to finish.`
+                    }
+                    sectionTitle={
+                      language === "hi"
+                        ? "पूरा विवरण सुनें"
+                        : language === "pa"
+                        ? "ਪੂਰਾ ਵੇਰਵਾ ਸੁਣੋ"
+                        : language === "mr"
+                        ? "पूर्ण तपशील ऐका"
+                        : "Listen to Summary"
+                    }
+                  />
+                  <div className="text-left sm:text-right">
+                    <span className="text-xs text-on-surface-variant">{t("reg.languageLabel")}:</span>
+                    <p className="text-sm font-bold text-primary">
+                      {language === "hi"
+                        ? "हिन्दी (Hindi)"
+                        : language === "pa"
+                        ? "ਪੰਜਾਬੀ (Punjabi)"
+                        : language === "mr"
+                        ? "मराठी (Marathi)"
+                        : "English"}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -1070,11 +1661,31 @@ const FarmerRegistration = () => {
                 </div>
               )}
 
-              {(stateName || district) && (
+              {(stateName || district || village || subDistrict) && (
                 <div className="text-xs text-on-surface-variant flex items-center gap-2">
                   <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>
-                    {t("reg.stateLabel")}: <strong>{[district, stateName].filter(Boolean).join(", ")}</strong>
+                    {t("reg.stateLabel")}: <strong>{[village, subDistrict, district, stateName].filter(Boolean).join(", ")}</strong>
+                  </span>
+                </div>
+              )}
+
+              {aadhaar && (
+                <div className="text-xs text-on-surface-variant flex items-center gap-2">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                  <span>
+                    {language === "hi" ? "आधार नंबर: " : "Aadhaar: "}
+                    <strong className="font-mono">{maskAadhaar(aadhaar)}</strong>
+                  </span>
+                </div>
+              )}
+
+              {bankName && (
+                <div className="text-xs text-on-surface-variant flex items-center gap-2">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                  <span>
+                    {language === "hi" ? "बैंक एवं खाता: " : "Bank & Account: "}
+                    <strong>{bankName} {accountNumber ? `(••••${accountNumber.slice(-4)})` : ""}</strong>
                   </span>
                 </div>
               )}

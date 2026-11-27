@@ -25,6 +25,8 @@ import {
   localizeSchemeBenefit,
   localizeSchemeCategory,
   localizeSchemeState,
+  buildLocalizedSchemeTitle,
+  buildLocalizedSchemeDescription,
 } from "@/lib/schemeLanguage";
 import { VoiceSearchInput } from "@/components/VoiceSearchInput";
 
@@ -58,7 +60,7 @@ const SchemeExplorer = () => {
   ];
 
   return (
-    <div className="min-h-screen pt-20 flex">
+    <div className="min-h-screen pt-24 md:pt-28 pb-24 md:pb-12 flex">
       {/* Skip to Content for Screen Readers and Keyboard Navigation */}
       <a
         href="#schemes-main-content"
@@ -70,11 +72,19 @@ const SchemeExplorer = () => {
       {/* Responsive Sidebar for quick navigation */}
       <Sidebar
         title="Smart Kisaan"
-        subtitle={language === "hi" ? "योजना सूची" : "Schemes Catalog"}
+        subtitle={
+          language === "pa"
+            ? "ਸਕੀਮਾਂ ਦੀ ਸੂਚੀ"
+            : language === "mr"
+            ? "योजनांची यादी"
+            : language === "hi"
+            ? "योजना सूची"
+            : "Schemes Catalog"
+        }
         items={sidebarItems}
       />
 
-      <main id="schemes-main-content" className="flex-1 px-4 sm:px-6 md:px-10 py-8">
+      <main id="schemes-main-content" className="flex-1 min-w-0 px-4 sm:px-6 md:px-10 py-8">
         <div className="max-w-6xl mx-auto">
           {/* Header section with accessible titles and explanation */}
           <header className="mb-8">
@@ -95,7 +105,15 @@ const SchemeExplorer = () => {
               {/* View Mode Switcher (Grid / List) */}
               <div
                 role="group"
-                aria-label={language === "hi" ? "प्रदर्शन शैली चुनें" : "Choose view mode"}
+                aria-label={
+                  language === "pa"
+                    ? "ਡਿਸਪਲੇਅ ਸਟਾਈਲ ਚੁਣੋ"
+                    : language === "mr"
+                    ? "प्रदर्शन शैली निवडा"
+                    : language === "hi"
+                    ? "प्रदर्शन शैली चुनें"
+                    : "Choose view mode"
+                }
                 className="hidden sm:inline-flex bg-surface-container rounded-xl ghost-border p-1 self-start"
               >
                 <button
@@ -216,7 +234,17 @@ const SchemeExplorer = () => {
                 {t("schemes.showingResults")}{" "}
                 <strong className="text-foreground font-semibold">{schemes.length}</strong>{" "}
                 {t("schemes.verifiedSchemes")}
-                {searchQuery ? ` (${language === "hi" ? "खोज परिणाम" : "matching query"})` : ""}
+                {searchQuery
+                  ? ` (${
+                      language === "pa"
+                        ? "ਖੋਜ ਨਤੀਜੇ"
+                        : language === "mr"
+                        ? "शोध निकाल"
+                        : language === "hi"
+                        ? "खोज परिणाम"
+                        : "matching query"
+                    })`
+                  : ""}
               </span>
             </div>
           </header>
@@ -226,7 +254,13 @@ const SchemeExplorer = () => {
             <div className="flex flex-col items-center justify-center py-20 text-center" aria-busy="true">
               <Loader2 className="w-10 h-10 animate-spin text-primary mb-3" aria-hidden="true" />
               <p className="text-sm text-on-surface-variant">
-                {language === "hi" ? "योजनाएँ लोड हो रही हैं..." : "Loading verified schemes..."}
+                {language === "pa"
+                  ? "ਸਕੀਮਾਂ ਲੋਡ ਹੋ ਰਹੀਆਂ ਹਨ..."
+                  : language === "mr"
+                  ? "योजना लोड होत आहेत..."
+                  : language === "hi"
+                  ? "योजनाएँ लोड हो रही हैं..."
+                  : "Loading verified schemes..."}
               </p>
             </div>
           ) : schemes.length === 0 ? (
@@ -264,21 +298,65 @@ const SchemeExplorer = () => {
               >
                 {paginatedSchemes.map((scheme, index) => {
                   const displayTitle =
-                    language === "hi" && scheme.title_hi ? scheme.title_hi : scheme.title;
+                    language === "pa" && scheme.title_pa
+                      ? scheme.title_pa
+                      : language === "mr" && scheme.title_mr
+                      ? scheme.title_mr
+                      : language === "hi" && scheme.title_hi
+                      ? scheme.title_hi
+                      : language !== "en"
+                      ? buildLocalizedSchemeTitle(
+                          scheme.title,
+                          scheme.category,
+                          scheme.state,
+                          language,
+                          scheme.title_hi,
+                        )
+                      : scheme.title;
+
                   const displayDescription =
-                    language === "hi" && scheme.description_hi
+                    language === "pa" && scheme.description_pa
+                      ? scheme.description_pa
+                      : language === "mr" && scheme.description_mr
+                      ? scheme.description_mr
+                      : language === "hi" && scheme.description_hi
                       ? scheme.description_hi
+                      : language !== "en"
+                      ? buildLocalizedSchemeDescription(
+                          scheme.description,
+                          scheme.category,
+                          scheme.state,
+                          scheme.benefit_type,
+                          scheme.max_benefit,
+                          language,
+                          scheme.description_hi,
+                        )
                       : scheme.description;
+
                   const displayEligibility =
-                    language === "hi" && scheme.eligibility_hi
+                    language === "pa" && scheme.eligibility_pa
+                      ? scheme.eligibility_pa
+                      : language === "mr" && scheme.eligibility_mr
+                      ? scheme.eligibility_mr
+                      : language === "hi" && scheme.eligibility_hi
                       ? scheme.eligibility_hi
                       : scheme.eligibility;
+
                   const displayBenefits =
-                    language === "hi" && scheme.benefits_hi
+                    language === "pa" && scheme.benefits_pa
+                      ? scheme.benefits_pa
+                      : language === "mr" && scheme.benefits_mr
+                      ? scheme.benefits_mr
+                      : language === "hi" && scheme.benefits_hi
                       ? scheme.benefits_hi
                       : scheme.benefits || [];
+
                   const displayDocs =
-                    language === "hi" && scheme.documents_hi
+                    language === "pa" && scheme.documents_pa
+                      ? scheme.documents_pa
+                      : language === "mr" && scheme.documents_mr
+                      ? scheme.documents_mr
+                      : language === "hi" && scheme.documents_hi
                       ? scheme.documents_hi
                       : scheme.documents || [];
 
@@ -315,8 +393,8 @@ const SchemeExplorer = () => {
                           {displayTitle}
                         </h2>
 
-                        {/* English short subtitle if viewing in Hindi for easy identification */}
-                        {language === "hi" && (
+                        {/* English short subtitle if viewing in non-English for easy identification */}
+                        {language !== "en" && (
                           <p className="text-xs text-on-surface-variant font-mono mb-3">
                             {scheme.title}
                           </p>
@@ -417,11 +495,27 @@ const SchemeExplorer = () => {
 
                         <Link
                           to={`/apply/${scheme.id}`}
-                          aria-label={`${language === "hi" ? "आवेदन करें" : "Apply"} - ${displayTitle}`}
+                          aria-label={`${
+                            language === "pa"
+                              ? "ਅਪਲਾਈ ਕਰੋ"
+                              : language === "mr"
+                              ? "अर्ज करा"
+                              : language === "hi"
+                              ? "आवेदन करें"
+                              : "Apply"
+                          } - ${displayTitle}`}
                           className="min-h-[48px] py-2.5 px-3 rounded-xl text-xs font-semibold text-white bg-emerald-700 hover:bg-emerald-600 border border-emerald-500/40 inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 transition-colors shadow-sm"
                         >
                           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>{language === "hi" ? "आवेदन करें" : "Apply"}</span>
+                          <span>
+                            {language === "pa"
+                              ? "ਅਪਲਾਈ ਕਰੋ"
+                              : language === "mr"
+                              ? "अर्ज करा"
+                              : language === "hi"
+                              ? "आवेदन करें"
+                              : "Apply"}
+                          </span>
                         </Link>
 
                         <Link
@@ -457,14 +551,30 @@ const SchemeExplorer = () => {
               {/* Accessible Pagination (if total schemes exceed ITEMS_PER_PAGE) */}
               {totalPages > 1 && (
                 <nav
-                  aria-label={language === "hi" ? "पृष्ठ संख्या" : "Pagination"}
+                  aria-label={
+                    language === "pa"
+                      ? "ਸਫ਼ਾ ਗਿਣਤੀ"
+                      : language === "mr"
+                      ? "पृष्ठ क्रमांक"
+                      : language === "hi"
+                      ? "पृष्ठ संख्या"
+                      : "Pagination"
+                  }
                   className="flex items-center justify-center gap-2 mb-12"
                 >
                   <button
                     type="button"
                     onClick={() => setPage((prev) => Math.max(1, prev - 1))}
                     disabled={page === 1}
-                    aria-label={language === "hi" ? "पिछला पृष्ठ" : "Previous page"}
+                    aria-label={
+                      language === "pa"
+                        ? "ਪਿਛਲਾ ਸਫ਼ਾ"
+                        : language === "mr"
+                        ? "मागील पृष्ठ"
+                        : language === "hi"
+                        ? "पिछला पृष्ठ"
+                        : "Previous page"
+                    }
                     className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl ghost-border text-on-surface-variant hover:text-foreground disabled:opacity-30 inline-flex items-center justify-center"
                   >
                     {"<"}
@@ -491,7 +601,15 @@ const SchemeExplorer = () => {
                     type="button"
                     onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
                     disabled={page === totalPages}
-                    aria-label={language === "hi" ? "अगला पृष्ठ" : "Next page"}
+                    aria-label={
+                      language === "pa"
+                        ? "ਅਗਲਾ ਸਫ਼ਾ"
+                        : language === "mr"
+                        ? "पुढील पृष्ठ"
+                        : language === "hi"
+                        ? "अगला पृष्ठ"
+                        : "Next page"
+                    }
                     className="min-h-[44px] min-w-[44px] px-3 py-2 rounded-xl ghost-border text-on-surface-variant hover:text-foreground disabled:opacity-30 inline-flex items-center justify-center"
                   >
                     {">"}

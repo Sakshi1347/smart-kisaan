@@ -216,4 +216,112 @@ describe("Phase 1 — Feature 2: Hindi-English Language Switching", () => {
     expect(enBtn).toHaveAttribute("aria-pressed", "false");
     expect(hiBtn).toHaveAttribute("aria-pressed", "true");
   });
+
+  it("switches to Punjabi immediately and translates the full interface into Gurmukhi", () => {
+    render(
+      <LanguageProvider>
+        <BrowserRouter>
+          <Landing />
+        </BrowserRouter>
+      </LanguageProvider>,
+    );
+
+    const paBtn = screen.getAllByRole("button", { name: "ਪੰਜਾਬੀ" })[0];
+    fireEvent.click(paBtn);
+
+    expect(screen.getByRole("heading", { level: 1, name: "ਸਮਾਰਟ ਕਿਸਾਨ" })).toBeInTheDocument();
+    expect(screen.getByText("ਸਰਕਾਰੀ ਸਕੀਮਾਂ")).toBeInTheDocument();
+    expect(screen.getByText("ਯੋਗਤਾ ਜਾਂਚੋ")).toBeInTheDocument();
+    expect(screen.getByText("ਲੋੜੀਂਦੇ ਦਸਤਾਵੇਜ਼")).toBeInTheDocument();
+
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("pa");
+    expect(document.documentElement.lang).toBe("pa");
+    expect(paBtn).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("switches to Marathi immediately and translates the full interface into Marathi Devanagari", () => {
+    render(
+      <LanguageProvider>
+        <BrowserRouter>
+          <Landing />
+        </BrowserRouter>
+      </LanguageProvider>,
+    );
+
+    const mrBtn = screen.getAllByRole("button", { name: "मराठी" })[0];
+    fireEvent.click(mrBtn);
+
+    expect(screen.getByRole("heading", { level: 1, name: "स्मार्ट किसान" })).toBeInTheDocument();
+    expect(screen.getByText("शासकीय योजना")).toBeInTheDocument();
+    expect(screen.getByText("पात्रता तपासा")).toBeInTheDocument();
+    expect(screen.getByText("आवश्यक कागदपत्रे")).toBeInTheDocument();
+
+    expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBe("mr");
+    expect(document.documentElement.lang).toBe("mr");
+    expect(mrBtn).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("persists Punjabi preference across page navigation without page reload", () => {
+    render(
+      <LanguageProvider>
+        <BrowserRouter>
+          <TestApp />
+        </BrowserRouter>
+      </LanguageProvider>,
+    );
+
+    const paBtn = screen.getAllByRole("button", { name: "ਪੰਜਾਬੀ" })[0];
+    fireEvent.click(paBtn);
+
+    expect(screen.getByRole("heading", { level: 1, name: "ਸਮਾਰਟ ਕਿਸਾਨ" })).toBeInTheDocument();
+
+    // Navigate to Help page
+    const helpLink = screen.getByText("HelpLink");
+    fireEvent.click(helpLink);
+
+    // Help page should render in Punjabi
+    expect(screen.getByRole("heading", { level: 1, name: "ਸਮਾਰਟ ਕਿਸਾਨ ਕਿਵੇਂ ਵਰਤਣਾ ਹੈ" })).toBeInTheDocument();
+    expect(screen.getByText("1. ਸਰਕਾਰੀ ਸਕੀਮਾਂ ਦਬਾਓ")).toBeInTheDocument();
+    expect(screen.getByText("ਆਧਾਰ ਕਾਰਡ")).toBeInTheDocument();
+
+    // Navigate back to Home page
+    const homeLink = screen.getByText("HomeLink");
+    fireEvent.click(homeLink);
+
+    // Home page should still be in Punjabi
+    expect(screen.getByRole("heading", { level: 1, name: "ਸਮਾਰਟ ਕਿਸਾਨ" })).toBeInTheDocument();
+    expect(screen.getByText("ਸਰਕਾਰੀ ਸਕੀਮਾਂ")).toBeInTheDocument();
+  });
+
+  it("persists Marathi preference across page navigation without page reload", () => {
+    render(
+      <LanguageProvider>
+        <BrowserRouter>
+          <TestApp />
+        </BrowserRouter>
+      </LanguageProvider>,
+    );
+
+    const mrBtn = screen.getAllByRole("button", { name: "मराठी" })[0];
+    fireEvent.click(mrBtn);
+
+    expect(screen.getByRole("heading", { level: 1, name: "स्मार्ट किसान" })).toBeInTheDocument();
+
+    // Navigate to Help page
+    const helpLink = screen.getByText("HelpLink");
+    fireEvent.click(helpLink);
+
+    // Help page should render in Marathi
+    expect(screen.getByRole("heading", { level: 1, name: "स्मार्ट किसान कसे वापरावे" })).toBeInTheDocument();
+    expect(screen.getByText("१. शासकीय योजना दाबा")).toBeInTheDocument();
+    expect(screen.getByText("आधार कार्ड")).toBeInTheDocument();
+
+    // Navigate back to Home page
+    const homeLink = screen.getByText("HomeLink");
+    fireEvent.click(homeLink);
+
+    // Home page should still be in Marathi
+    expect(screen.getByRole("heading", { level: 1, name: "स्मार्ट किसान" })).toBeInTheDocument();
+    expect(screen.getByText("शासकीय योजना")).toBeInTheDocument();
+  });
 });

@@ -16,11 +16,11 @@ export function buildVerificationQrTarget(trackingId: string): string {
     const host = window.location.hostname;
     const port = window.location.port ? `:${window.location.port}` : "";
     if (host !== "localhost" && host !== "127.0.0.1") {
-      return `${window.location.protocol}//${host}${port}/officer?search=${encodeURIComponent(trackingId)}`;
+      return `${window.location.protocol}//${host}${port}/dashboard?search=${encodeURIComponent(trackingId)}`;
     }
   }
   // Local network IP fallback for Wi-Fi mobile scanning:
-  return `http://192.168.1.17:8080/officer?search=${encodeURIComponent(trackingId)}`;
+  return `http://192.168.1.17:8080/dashboard?search=${encodeURIComponent(trackingId)}`;
 }
 
 /**

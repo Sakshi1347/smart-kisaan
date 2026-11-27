@@ -287,7 +287,7 @@ export const CropDisease: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen pt-24 md:pt-28">
       {/* WCAG Skip Link */}
       <a
         href="#main-content"
@@ -322,7 +322,7 @@ export const CropDisease: React.FC = () => {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8 md:pt-10 focus:outline-none"
+        className="mx-auto max-w-5xl px-4 pb-24 md:pb-16 pt-6 md:px-8 md:pt-10 focus:outline-none"
       >
         {/* Visual Event Notification (Feature 7) */}
         {visualNotification && (

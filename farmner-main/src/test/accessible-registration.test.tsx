@@ -58,6 +58,10 @@ describe("Accessible Farmer Registration and Personalized Accessibility Setup", 
         getVoices: vi.fn().mockReturnValue([]),
       },
     });
+
+    (globalThis as any).SpeechSynthesisUtterance = vi.fn().mockImplementation(function (text: string) {
+      return { text, lang: "", voice: null, rate: 1, pitch: 1 };
+    });
   });
 
   // 1. Entry Point on Landing Page
@@ -308,5 +312,35 @@ describe("Accessible Farmer Registration and Personalized Accessibility Setup", 
     const active = getStoredFarmerAccount();
     expect(active?.name).toBe("Kailash Chand");
     expect(active?.mobileNumber).toBe("9988776655");
+  });
+
+  // 12. Voice Input & Audio Output Accessibility on Registration Form
+  it("provides voice input mic buttons and spoken audio guidance for all fields across registration", () => {
+    renderWithProviders(<FarmerRegistration />);
+
+    // Voice Assistant banner
+    expect(
+      screen.getByText(/Voice Assistant: Speak to Fill Form & Listen Aloud/i)
+    ).toBeInTheDocument();
+
+    // Step 1 TTS Audio button
+    expect(
+      screen.getByRole("button", { name: /Listen to section/i })
+    ).toBeInTheDocument();
+
+    // Field-level voice input buttons
+    expect(screen.getByRole("button", { name: /Speak farmer name/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak mobile/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak State/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak District/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Aadhaar/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Tehsil/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Village/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Khata/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Khasra/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Area/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Bank/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak Account/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Speak IFSC/i })).toBeInTheDocument();
   });
 });

@@ -1,3 +1,10 @@
+import {
+  FarmerAddress,
+  FarmerBankDetails,
+  FarmerLandDetails,
+  StoredFarmerDocument,
+} from "./farmerAccount";
+
 export type FarmerProfile = {
   displayName: string;
   state: string;
@@ -7,8 +14,24 @@ export type FarmerProfile = {
   cropType: string;
   incomeBand: string;
   businessType: string;
-  preferredLanguage: "en" | "hi";
+  preferredLanguage: "en" | "hi" | "pa" | "mr";
   savedCrops: string[];
+
+  // Extended real farmer data
+  mobileNumber?: string;
+  aadhaarNumber?: string;
+  aadhaarMasked?: string;
+  dob?: string;
+  gender?: string;
+  fatherOrSpouseName?: string;
+  addressDetails?: FarmerAddress;
+  bankDetails?: FarmerBankDetails;
+  landDetails?: FarmerLandDetails;
+  socialCategory?: "GENERAL" | "OBC" | "SC" | "ST";
+  farmerType?: "SMALL_MARGINAL" | "OTHER";
+  annualIncome?: string;
+  rationCardNumber?: string;
+  documents?: StoredFarmerDocument[];
 };
 
 export type EligibilityStatus = "likely_eligible" | "needs_info" | "at_risk";

@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Smart Kisaan — Government Portal Auto-Fill Assistant",
+  "version": "1.0.0",
+  "description": "Automatically populates official Government of India scheme forms (PM-KISAN, PMFBY, KCC) with verified farmer details.",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": [
+    "https://pmkisan.gov.in/*",
+    "https://*.pmfby.gov.in/*",
+    "https://*.myscheme.gov.in/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Smart Kisaan Assistant"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://pmkisan.gov.in/*",
+        "https://*.pmfby.gov.in/*",
+        "https://*.myscheme.gov.in/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}

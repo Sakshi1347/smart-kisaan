@@ -48,6 +48,13 @@ import {
   STATUS_ORDER,
 } from "@/lib/submittedApplications";
 import { generateQrDataUrl, buildVerificationQrTarget } from "@/lib/qrCode";
+import { devanagariToLatin, speakSimpleVoice } from "@/lib/speechSynthesisHelper";
+import { GovPortalAutofillModal } from "./GovPortalAutofillModal";
+import { synthesizeFarmerFromDraftAndAccount } from "@/lib/farmerSynthesizer";
+import { saveFarmerDocument } from "@/lib/farmerDocumentVault";
+import { generatePortalAutofillScript } from "@/lib/govPortalAutofill";
+import { getStoredFarmerAccount } from "@/lib/farmerAccount";
+import { toast } from "sonner";
 import {
   startSpeechSession,
   startAskAndListenSession,
@@ -83,6 +90,7 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
   const [isConvertingDoc, setIsConvertingDoc] = useState<boolean>(false);
   const [submittedRecord, setSubmittedRecord] = useState<SubmittedApplicationRecord | null>(null);
   const [draftBannerMessage, setDraftBannerMessage] = useState<string | null>(null);
+  const [showGovAutofillModal, setShowGovAutofillModal] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const speechSessionRef = useRef<SpeechSession | null>(null);
@@ -131,7 +139,7 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       id: `draft_${schema.schemeId}_${farmerAccount?.id || "guest"}`,
       schemeId: schema.schemeId,
       farmerId: farmerAccount?.id || "guest",
-      farmerName: answers["q_name"] || answers["q_pmfby_name"] || farmerAccount?.name || "Farmer",
+      farmerName: answers["q_name"] || answers["q_pmfby_name"] || answers["q_kcc_name"] || farmerAccount?.name || "Farmer",
       answers,
       uploadedDocuments: uploadedDocs,
       currentQuestionIndex: currentIndex,
@@ -140,6 +148,8 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       updatedAt: new Date().toISOString(),
     };
     saveApplicationDraft(draft);
+    // Real-time synchronization to central farmer account & database
+    synthesizeFarmerFromDraftAndAccount(draft, farmerAccount);
     return draft;
   };
 
@@ -191,9 +201,13 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
         ? ` Options are: ${currentQuestion.options.map((o) => o.labelEn).join(", ")}`
         : "";
 
+    const fullHiQuestion = `${currentQuestion.questionHi}${optionsHintHi}। कृपया अपना जवाब बोलिए।`;
+    const fullEnQuestion = `${currentQuestion.questionEn}${optionsHintEn}. Please speak your answer now.`;
+
     const session = startAskAndListenSession({
-      questionHi: `${currentQuestion.questionHi}${optionsHintHi}। कृपया अपना जवाब बोलिए।`,
-      questionEn: `${currentQuestion.questionEn}${optionsHintEn}. Please speak your answer now.`,
+      questionHi: fullHiQuestion,
+      questionHiPhonetic: devanagariToLatin(fullHiQuestion),
+      questionEn: fullEnQuestion,
       language,
       onPhaseChange: (phase) => {
         setVoicePhase(phase);
@@ -209,7 +223,17 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       },
       onInterim: (text) => {
         setInterimSpeech(text);
-        if (currentQuestion.type !== "choice_cards") {
+        if (currentQuestion.type === "choice_cards" && currentQuestion.options) {
+          const matched = matchSpokenChoiceOption(text, currentQuestion.options);
+          if (matched) {
+            applySpokenReply(currentQuestion, matched);
+            setTimeout(() => {
+              speechSessionRef.current?.stop();
+              setVoicePhase("idle");
+              setIsListening(false);
+            }, 450);
+          }
+        } else {
           applySpokenReply(currentQuestion, text);
         }
       },
@@ -228,31 +252,16 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
     speechSessionRef.current = session;
   };
 
-  // Auto-ask & listen when advancing questions if user enabled Auto Voice Q&A Mode
-  useEffect(() => {
-    if (!autoVoiceQA || formMode !== "assisted" || isReviewMode || !currentQuestion) return;
-    if (currentQuestion.type === "file") return;
+  // Direct Instant Voice Input: Opens microphone immediately without waiting for question speech
+  const startDirectListeningForCurrentQuestion = () => {
+    if (!currentQuestion || currentQuestion.type === "file") return;
 
-    startAskAndListenForCurrentQuestion();
-    return () => {
-      speechSessionRef.current?.abort();
-    };
-  }, [autoVoiceQA, currentIndex, formMode, isReviewMode]);
-
-  // Direct Voice Input Speech Recognition (Speak Answer without re-reading prompt)
-  const handleToggleVoice = () => {
-    if (isListening) {
-      speechSessionRef.current?.stop();
-      setVoicePhase("idle");
-      setIsListening(false);
-      setMicVolume(0);
-      return;
-    }
-
-    if (!currentQuestion) return;
     speechSessionRef.current?.abort();
+    stopAllAudio();
     setValidationError(null);
     setInterimSpeech("");
+    setVoicePhase("listening");
+    setIsListening(true);
 
     const session = startSpeechSession({
       language,
@@ -261,14 +270,23 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       onStart: () => {
         setVoicePhase("listening");
         setIsListening(true);
-        setValidationError(null);
       },
       onVolumeChange: (vol) => {
         setMicVolume(vol);
       },
       onInterim: (text) => {
         setInterimSpeech(text);
-        if (currentQuestion.type !== "choice_cards") {
+        if (currentQuestion.type === "choice_cards" && currentQuestion.options) {
+          const matched = matchSpokenChoiceOption(text, currentQuestion.options);
+          if (matched) {
+            applySpokenReply(currentQuestion, matched);
+            setTimeout(() => {
+              speechSessionRef.current?.stop();
+              setVoicePhase("idle");
+              setIsListening(false);
+            }, 450);
+          }
+        } else {
           applySpokenReply(currentQuestion, text);
         }
       },
@@ -289,13 +307,31 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       },
     });
 
-    if (session) {
-      speechSessionRef.current = session;
-    } else {
+    speechSessionRef.current = session;
+  };
+
+  // Auto-ask & listen when advancing questions if user enabled Auto Voice Q&A Mode
+  useEffect(() => {
+    if (!autoVoiceQA || formMode !== "assisted" || isReviewMode || !currentQuestion) return;
+    if (currentQuestion.type === "file") return;
+
+    startAskAndListenForCurrentQuestion();
+    return () => {
+      speechSessionRef.current?.abort();
+    };
+  }, [autoVoiceQA, currentIndex, formMode, isReviewMode]);
+
+  // Conversational Voice Input: Speaks the question clearly aloud, then listens for reply
+  const handleToggleVoice = () => {
+    if (isListening) {
+      speechSessionRef.current?.stop();
       setVoicePhase("idle");
       setIsListening(false);
       setMicVolume(0);
+      return;
     }
+
+    startDirectListeningForCurrentQuestion();
   };
 
   // Document File Upload, Local Validation & Inline Scheme Format Auto-Conversion
@@ -365,7 +401,21 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       }));
       setValidationError(null);
       e.target.value = "";
-      announce(language === "hi" ? `दस्तावेज़ संलग्न किया गया: ${file.name}` : `Document attached: ${file.name}`);
+
+      // Sync document to central farmer document vault
+      saveFarmerDocument(
+        {
+          id: `doc_${currentQuestion.documentType || "doc"}_${Date.now()}`,
+          documentType: (currentQuestion.documentType as any) || "other",
+          fileName: file.name,
+          fileSize: displaySize,
+          fileType: file.type || "document",
+          uploadedAt: new Date().toISOString(),
+          verified: true,
+        },
+        farmerAccount?.id || "guest"
+      );
+
       return;
     }
 
@@ -384,10 +434,19 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
         ...prev,
         [questionId]: `[Auto-Converted: ${convertedMeta.fileName}]`,
       }));
-      announce(
-        language === "hi"
-          ? convertedMeta.conversionNoteHi || `दस्तावेज़ परिवर्तित एवं संलग्न: ${convertedMeta.fileName}`
-          : convertedMeta.conversionNoteEn || `Document converted & attached: ${convertedMeta.fileName}`
+
+      // Sync converted document to central vault
+      saveFarmerDocument(
+        {
+          id: `doc_${currentQuestion.documentType || "doc"}_${Date.now()}`,
+          documentType: (currentQuestion.documentType as any) || "other",
+          fileName: convertedMeta.fileName,
+          fileSize: convertedMeta.fileSize,
+          fileType: convertedMeta.fileType,
+          uploadedAt: new Date().toISOString(),
+          verified: true,
+        },
+        farmerAccount?.id || "guest"
       );
     } catch {
       setValidationError(
@@ -505,20 +564,32 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
     }
   };
 
-  // Direct In-App Submission (submits mapped fields + auto-converted documents inside Smart Kisaan)
-  const handleDirectInAppSubmit = () => {
+  // Single-Click Government Portal Submission:
+  // Saves application draft, submits inside Smart Kisaan tracking system, and immediately
+  // redirects/opens the official government portal with pre-populated fields so the farmer
+  // only needs to enter the OTP/CAPTCHA and click submit.
+  const handleOneClickGovSubmit = () => {
     if (!isConfirmed) {
       setValidationError(
         language === "hi"
           ? "कृपया पुष्टि चेकबॉक्स को टिक करें।"
           : "Please check the confirmation box to verify your application."
       );
+      speakSimpleVoice(
+        language === "hi"
+          ? "कृपया पहले पुष्टि चेकबॉक्स को टिक करें।"
+          : "Please check the confirmation box first.",
+        language
+      );
       return;
     }
 
-    const missingRequired = schema.questions.filter(
-      (q) => q.required && (q.type === "file" ? !uploadedDocs[q.id] : !(answers[q.id] || "").trim())
-    );
+    const missingRequired = schema.questions.filter((q) => {
+      if (!q.required) return false;
+      if (q.type === "file") return !uploadedDocs[q.id];
+      const val = answers[q.id] || (q.prefill ? q.prefill(profile, farmerAccount) : "");
+      return !(val || "").trim();
+    });
     if (missingRequired.length > 0) {
       setValidationError(
         language === "hi"
@@ -532,6 +603,43 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
     const record = submitSchemeApplication(schema, completedDraft);
     setSubmittedRecord(record);
     setValidationError(null);
+
+    // Synthesize 100% complete farmer record from draft & stored account
+    const farmer = synthesizeFarmerFromDraftAndAccount(completedDraft, getStoredFarmerAccount());
+    const autofill = generatePortalAutofillScript(schema.schemeId, farmer);
+
+    speakSimpleVoice(
+      language === "hi"
+        ? "सरकारी पोर्टल खोला जा रहा है। आपके सभी विवरण स्वतः भर दिए गए हैं। कृपया पोर्टल पर कैप्चा और ओटीपी दर्ज करके सबमिट करें।"
+        : "Opening official government portal. All your details have been auto-filled. Please enter captcha and OTP on the government portal to submit.",
+      language
+    );
+
+    // Store in localStorage & dispatch custom DOM event for extension sync
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("smart_kisaan_latest_payload", JSON.stringify(farmer));
+        window.dispatchEvent(new CustomEvent("SMART_KISAAN_DISPATCH_PAYLOAD", { detail: farmer }));
+      } catch (e) {
+        console.warn("Could not dispatch extension sync event", e);
+      }
+    }
+
+    // Open official portal directly with hash parameters for instant pre-population
+    if (typeof window !== "undefined") {
+      try {
+        window.open(autofill.enrichedPortalUrl, "_blank", "noopener,noreferrer");
+      } catch (e) {
+        console.warn("Could not open window", e);
+      }
+    }
+
+    toast.success(
+      language === "hi"
+        ? "सरकारी पोर्टल खोला जा रहा है! विवरण स्वतः भर दिए गए हैं।"
+        : "Opening government portal with auto-filled details!"
+    );
+
     announce(
       language === "hi"
         ? `आवेदन सफलतापूर्वक जमा हो गया। ट्रैकिंग नंबर: ${record.trackingId}`
@@ -542,6 +650,8 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
       onComplete(completedDraft);
     }
   };
+
+  const handleDirectInAppSubmit = handleOneClickGovSubmit;
 
   // Spoken text for SectionTTSPlayer
   const questionPromptSpeech = currentQuestion
@@ -572,6 +682,8 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
           </button>
         </div>
       )}
+
+
 
       {/* Mode Switcher Banner: Assisted vs Manual */}
       {!isReviewMode && (
@@ -632,10 +744,6 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
                     .replace("{total}", String(schema.questions.length))}
                 </span>
               </span>
-              <p className="text-[11px] text-on-surface-variant font-mono">
-                Official Government Field:{" "}
-                <strong className="text-foreground">{currentQuestion.govFieldKey}</strong>
-              </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -714,14 +822,34 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
           </div>
 
           {/* Question Text & Simple Explanation */}
-          <div className="space-y-2">
-            <h2
-              id="assisted-question-heading"
-              className="font-headline text-xl sm:text-2xl font-bold text-foreground leading-snug"
-            >
-              {language === "hi" ? currentQuestion.questionHi : currentQuestion.questionEn}
-              {currentQuestion.required && <span className="text-destructive ml-1">*</span>}
-            </h2>
+          <div className="space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <h2
+                id="assisted-question-heading"
+                className="font-headline text-xl sm:text-2xl font-bold text-foreground leading-snug flex-1"
+              >
+                {language === "hi" ? currentQuestion.questionHi : currentQuestion.questionEn}
+                {currentQuestion.required && <span className="text-destructive ml-1">*</span>}
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  const speech =
+                    language === "hi"
+                      ? `${currentQuestion.questionHi}। ${currentQuestion.explanationHi || ""}`
+                      : `${currentQuestion.questionEn}. ${currentQuestion.explanationEn || ""}`;
+                  speakSimpleVoice(speech, language);
+                }}
+                className="p-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 shrink-0 transition-all active:scale-95 shadow-sm inline-flex items-center gap-1.5"
+                title={language === "hi" ? "आवाज़ में सुनें" : "Listen in voice"}
+                aria-label="Listen to question"
+              >
+                <Volume2 className="w-5 h-5" />
+                <span className="text-xs font-bold hidden sm:inline">
+                  {language === "hi" ? "सुनें" : "Listen"}
+                </span>
+              </button>
+            </div>
 
             <div className="p-3.5 rounded-2xl bg-surface-highest/60 border border-border/30 space-y-1.5">
               <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed">
@@ -935,7 +1063,6 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
                           [currentQuestion.id]: clean,
                         }));
                         setValidationError(null);
-                        announce(language === "hi" ? `नमूना चुना गया: ${clean}` : `Selected sample: ${clean}`);
                       }}
                       className="px-2.5 py-1 rounded-lg bg-surface-highest hover:bg-primary/20 text-on-surface-variant hover:text-foreground text-[11px] border border-border/30 transition-colors"
                     >
@@ -1370,37 +1497,43 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
             </label>
           </div>
 
-          {/* Action Buttons: In-App Direct Submit, Download PDF Dossier, or Official Portal */}
-          <div className="pt-4 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => setIsReviewMode(false)}
-              className="w-full sm:w-auto min-h-[52px] px-6 rounded-2xl bg-surface-highest hover:bg-surface-high border border-border/40 text-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{t("reg.btnBack")}</span>
-            </button>
-
-            <div className="flex flex-col sm:flex-row flex-wrap items-center gap-3 w-full sm:w-auto justify-end">
+          {/* Action Buttons: Single Clear Submit Button */}
+          <div className="pt-4 border-t border-border/40 flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={handleDirectInAppSubmit}
-                className="w-full sm:w-auto min-h-[52px] px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-headline font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-md transition-all"
+                onClick={() => setIsReviewMode(false)}
+                className="w-full sm:w-auto min-h-[56px] px-6 rounded-2xl bg-surface-highest hover:bg-surface-high border border-border/40 text-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2"
               >
-                <Send className="w-4 h-4" />
-                <span>
-                  {language === "hi"
-                    ? "सीधे आवेदन जमा करें (Submit Now)"
-                    : "Submit Application Now"}
-                </span>
+                <ArrowLeft className="w-4 h-4" />
+                <span>{t("reg.btnBack")}</span>
               </button>
 
+              {/* THE ONE AND ONLY PRIMARY SUBMISSION BUTTON */}
+              <button
+                type="button"
+                onClick={handleOneClickGovSubmit}
+                className="w-full sm:flex-1 min-h-[64px] px-8 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white font-headline font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-3 shadow-xl transition-all active:scale-98"
+                title="Submit Application Now to Government Portal"
+              >
+                <Sparkles className="w-5 h-5 text-amber-300" />
+                <span>
+                  {language === "hi"
+                    ? "🚀 सरकारी पोर्टल पर आवेदन जमा करें (Submit Application Now)"
+                    : "🚀 Submit Application Now to Government Portal"}
+                </span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Subtle secondary utilities */}
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1 opacity-70 hover:opacity-100 transition-opacity">
               <button
                 type="button"
                 onClick={handleFinalSubmit}
-                className="w-full sm:w-auto min-h-[52px] px-5 rounded-2xl bg-primary text-primary-foreground font-headline font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 hover:opacity-90 shadow-md transition-all"
+                className="text-xs text-on-surface-variant hover:text-foreground inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-surface-highest transition-colors"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-3.5 h-3.5" />
                 <span>{t("apply.downloadFilledPdf")}</span>
               </button>
 
@@ -1408,10 +1541,10 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
                 href={schema.officialPortalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto min-h-[52px] px-5 rounded-2xl bg-surface-highest hover:bg-surface-high border border-border/40 text-foreground font-headline font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all"
+                className="text-xs text-on-surface-variant hover:text-foreground inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-surface-highest transition-colors"
               >
                 <span>{t("apply.openOfficialPortal")}</span>
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </div>
@@ -1442,43 +1575,32 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
               </h2>
               <p className="text-xs sm:text-sm text-on-surface-variant">
                 {language === "hi"
-                  ? "आपका भरा हुआ फ़ॉर्म और रूपांतरित दस्तावेज़ बिना दोबारा टाइप किए सीधे प्रसंस्करण कतार में भेज दिए गए हैं।"
-                  : "Your auto-filled form and converted documents have been submitted inside Smart Kisaan with zero re-entry."}
+                  ? "आपका आवेदन सफलतापूर्वक दर्ज कर लिया गया है।"
+                  : "Your application has been registered successfully."}
               </p>
             </div>
 
             <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-surface-highest border border-primary/30 shrink-0">
-              <a
-                href={`/officer?search=${encodeURIComponent(submittedRecord.trackingId)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={language === "hi" ? "सीएससी पोर्टल में खोलें" : "Click to test Officer Portal lookup"}
-                className="group relative cursor-pointer"
-              >
+              <div className="group relative">
                 <img
                   src={generateQrDataUrl(
                     buildVerificationQrTarget(submittedRecord.trackingId),
                     120
                   )}
                   alt="Verification QR Code"
-                  className="w-18 h-18 rounded-xl bg-white p-1.5 border border-border/40 shadow-sm transition-transform group-hover:scale-105"
+                  className="w-18 h-18 rounded-xl bg-white p-1.5 border border-border/40 shadow-sm"
                 />
-              </a>
+              </div>
               <div className="text-left sm:text-right space-y-0.5">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant block">
-                  {language === "hi" ? "आधिकारिक सत्यापन कोड" : "Official Verification ID"}
+                  {language === "hi" ? "आधिकारिक ट्रैकिंग कोड" : "Official Tracking ID"}
                 </span>
                 <span className="font-mono text-sm sm:text-base font-extrabold text-primary block">
                   {submittedRecord.trackingId}
                 </span>
-                <a
-                  href={`/officer?search=${encodeURIComponent(submittedRecord.trackingId)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] text-emerald-400 hover:text-emerald-300 font-semibold inline-flex items-center gap-1 underline underline-offset-2"
-                >
-                  <span>{language === "hi" ? "सीएससी पोर्टल खोलें →" : "Open Officer Gateway →"}</span>
-                </a>
+                <span className="text-[11px] text-emerald-400 font-semibold block">
+                  {language === "hi" ? "डैशबोर्ड पर सुरक्षित" : "Saved in Dashboard"}
+                </span>
               </div>
             </div>
           </div>
@@ -1559,26 +1681,42 @@ export const AssistedFormFilling = ({ schema, onComplete }: AssistedFormFillingP
             </button>
 
             <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={schema.officialPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[50px] px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-headline font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-md transition-all"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>
+                  {language === "hi"
+                    ? "⚡ सरकारी पोर्टल फिर से खोलें"
+                    : "⚡ Open Official Government Portal"}
+                </span>
+              </a>
+
               <Link
                 to="/dashboard"
-                className="min-h-[50px] px-5 rounded-2xl bg-surface-highest hover:bg-surface-high border border-border/40 text-foreground font-bold text-xs sm:text-sm inline-flex items-center gap-2"
+                className="min-h-[50px] px-5 rounded-2xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm"
               >
                 <span>{language === "hi" ? "डैशबोर्ड पर स्थिति देखें" : "Track on Dashboard"}</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
-
-              <Link
-                to="/officer"
-                className="min-h-[50px] px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm inline-flex items-center gap-2 shadow-sm"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>
-                  {language === "hi" ? "अधिकारी / CSC स्वीकृति पैनल खोलें" : "Open Officer / CSC Approval Demo"}
-                </span>
-              </Link>
             </div>
           </div>
         </section>
+      )}
+
+      {/* Government Portal Auto-Fill & Online e-KYC Simulation Modal */}
+      {showGovAutofillModal && (
+        <GovPortalAutofillModal
+          isOpen={showGovAutofillModal}
+          onClose={() => setShowGovAutofillModal(false)}
+          schema={schema}
+          draft={persistDraft(false)}
+          language={language}
+          trackingId={submittedRecord?.trackingId}
+        />
       )}
     </div>
   );

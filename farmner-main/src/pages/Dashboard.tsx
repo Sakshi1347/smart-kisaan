@@ -53,6 +53,11 @@ import {
   exportAcknowledgementReceiptPdf,
   STATUS_LABELS,
 } from "@/lib/submittedApplications";
+import {
+  listRealApplications,
+  generateOfficialAcknowledgementReceiptPdf,
+  RealGovernmentApplicationRecord,
+} from "@/lib/govPortalConnector";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -80,10 +85,30 @@ const Dashboard = () => {
   const { data: catalogSchemes = [] } = useSchemes();
   const [activeTab, setActiveTab] = useState<DashboardTab>("overview");
   const [isWizardOpen, setIsWizardOpen] = useState<boolean>(false);
+  const realGovApplications = useMemo(
+    () => listRealApplications(farmerAccount?.id),
+    [farmerAccount?.id, activeTab]
+  );
   const submittedApplications = useMemo(
     () => listSubmittedApplications(farmerAccount?.id),
     [farmerAccount?.id, activeTab]
   );
+
+  const handleDownloadRealPdf = async (record: RealGovernmentApplicationRecord) => {
+    try {
+      const blob = await generateOfficialAcknowledgementReceiptPdf(record, language);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Smart_Kisaan_Receipt_${record.officialReferenceId || record.id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.warn("Failed to download PDF receipt:", e);
+    }
+  };
 
   const farmerName =
     farmerAccount?.name || profile?.displayName || user?.email?.split("@")[0] || "Farmer";
@@ -269,7 +294,7 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen pt-20 flex">
+    <div className="min-h-screen pt-24 md:pt-28 pb-20 md:pb-8 flex">
       {/* Sidebar for quick views */}
       <Sidebar
         title={t("chat.title")}
@@ -301,7 +326,7 @@ const Dashboard = () => {
         }
       />
 
-      <main className="flex-1 px-4 sm:px-8 md:px-10 py-8">
+      <main className="flex-1 min-w-0 px-4 sm:px-8 md:px-10 py-8">
         <div className="max-w-6xl space-y-8">
           {/* Personalized Welcome Card & Accommodations Status */}
           <motion.div
@@ -330,6 +355,7 @@ const Dashboard = () => {
               {/* TTS Listen Button & Edit Preferences Action */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <SectionTTSPlayer
+                  compact
                   textToSpeak={dashboardSpeech}
                   sectionTitle={t("dash.personalizedTitle")}
                 />
@@ -536,29 +562,92 @@ const Dashboard = () => {
                       >
                         {language === "hi" ? "+ नया आवेदन करें" : "+ Apply for Scheme"}
                       </Link>
-                      <Link
-                        to="/officer"
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-primary/15 text-primary border border-primary/25 hover:bg-primary/25"
-                      >
-                        {language === "hi" ? "अधिकारी / CSC पैनल" : "Officer / CSC Gateway"}
-                      </Link>
                     </div>
                   </div>
 
-                  {submittedApplications.length === 0 ? (
+                  {realGovApplications.length === 0 && submittedApplications.length === 0 ? (
                     <p className="text-xs sm:text-sm text-on-surface-variant bg-surface-highest/40 p-4 rounded-2xl border border-border/25">
                       {language === "hi"
-                        ? "अभी कोई आवेदन जमा नहीं किया गया है। 'योजना आवेदन करें' चुनें—दस्तावेज़ स्वतः सही प्रारूप में बदलकर यहीं जमा हो जाएँगे।"
-                        : "No applications submitted yet. Choose '+ Apply for Scheme' — your answers and auto-converted documents will submit right here."}
+                        ? "अभी कोई आवेदन जमा नहीं किया गया है। '+ नया आवेदन करें' चुनें—डेटा स्वतः तैयार होकर सरकारी पोर्टल पर जमा हो जाएगा।"
+                        : "No applications recorded yet. Choose '+ Apply for Scheme' — your stored data will prepare and submit to the official portal."}
                     </p>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="space-y-4">
+                      {/* Real Government Applications */}
+                      {realGovApplications.map((app) => (
+                        <div
+                          key={app.id}
+                          className="p-5 rounded-2xl bg-surface-highest/70 border border-emerald-500/30 flex flex-col justify-between gap-4 shadow-sm"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/25">
+                                  {language === "hi" ? "सरकारी संदर्भ: " : "Govt Ref: "}
+                                  {app.officialReferenceId || "Pending"}
+                                </span>
+                                <span className="font-mono text-[11px] text-on-surface-variant">
+                                  SK ID: {app.id}
+                                </span>
+                              </div>
+                              <h4 className="font-headline font-bold text-base text-foreground pt-1">
+                                {language === "hi" ? app.schemeTitleHi : app.schemeTitleEn}
+                              </h4>
+                              <p className="text-xs text-on-surface-variant">
+                                {app.farmerName} • {language === "hi" ? "जमा दिनांक: " : "Submitted: "}
+                                {app.submittedAt ? new Date(app.submittedAt).toLocaleDateString() : "—"}
+                              </p>
+                            </div>
+
+                            <span className="text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              {language === "hi" ? app.statusLabelHi : app.statusLabelEn}
+                            </span>
+                          </div>
+
+                          {/* Rejection notice if any */}
+                          {app.status === "rejected" && app.rejectionReasonEn && (
+                            <div className="p-3 rounded-xl bg-destructive/15 border border-destructive/30 text-xs text-destructive space-y-0.5">
+                              <p className="font-bold">{language === "hi" ? "निरस्त होने का कारण:" : "Rejection Reason:"}</p>
+                              <p>{language === "hi" ? app.rejectionReasonHi : app.rejectionReasonEn}</p>
+                            </div>
+                          )}
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/30 text-xs">
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleDownloadRealPdf(app)}
+                                className="font-bold text-primary hover:underline inline-flex items-center gap-1.5"
+                              >
+                                <ScrollText className="w-4 h-4" />
+                                <span>{language === "hi" ? "पावती रसीद PDF" : "Official Receipt PDF"}</span>
+                              </button>
+
+                              <a
+                                href={app.officialStatusTrackingUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-bold text-emerald-400 hover:underline inline-flex items-center gap-1"
+                              >
+                                <span>{language === "hi" ? "सरकारी पोर्टल पर लाइव स्थिति ↗" : "Official Portal Status ↗"}</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </a>
+                            </div>
+
+                            <span className="text-[11px] text-on-surface-variant">
+                              {language === "hi" ? "राजस्व अधिकारी सत्यापन लंबित" : "Official Nodal Verification Queue"}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Legacy Applications (if any) */}
                       {submittedApplications.map((app) => {
                         const statusInfo = STATUS_LABELS[app.status];
                         return (
                           <div
                             key={app.trackingId}
-                            className="p-4 rounded-2xl bg-surface-highest/50 border border-border/30 flex flex-col justify-between gap-3"
+                            className="p-4 rounded-2xl bg-surface-highest/40 border border-border/30 flex flex-col justify-between gap-3"
                           >
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -588,13 +677,9 @@ const Dashboard = () => {
                                 <ScrollText className="w-3.5 h-3.5" />
                                 <span>{language === "hi" ? "रसीद PDF" : "Receipt PDF"}</span>
                               </button>
-                              <Link
-                                to="/officer"
-                                className="text-xs font-bold text-emerald-400 hover:underline inline-flex items-center gap-1"
-                              >
-                                <span>{language === "hi" ? "स्थिति / अधिकारी पैनल" : "Manage / Verify"}</span>
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </Link>
+                              <span className="text-xs text-on-surface-variant font-medium">
+                                {language === "hi" ? "सत्यापन प्रक्रियाधीन" : "Live Processing"}
+                              </span>
                             </div>
                           </div>
                         );

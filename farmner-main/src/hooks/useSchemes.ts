@@ -20,12 +20,22 @@ export interface SchemeRow {
   website_url: string | null;
   created_at: string;
   title_hi?: string;
+  title_pa?: string;
+  title_mr?: string;
   short_code?: string;
   description_hi?: string;
+  description_pa?: string;
+  description_mr?: string;
   eligibility_hi?: string;
+  eligibility_pa?: string;
+  eligibility_mr?: string;
   benefits_hi?: string[];
+  benefits_pa?: string[];
+  benefits_mr?: string[];
   documents?: string[];
   documents_hi?: string[];
+  documents_pa?: string[];
+  documents_mr?: string[];
   verification_note?: string;
   verification_note_hi?: string;
   official_portal_name?: string;
@@ -89,20 +99,30 @@ function applySchemeFilters(
       const haystack = [
         scheme.title,
         scheme.title_hi ?? "",
+        scheme.title_pa ?? "",
+        scheme.title_mr ?? "",
         scheme.short_code ?? "",
         scheme.description,
         scheme.description_hi ?? "",
+        scheme.description_pa ?? "",
+        scheme.description_mr ?? "",
         scheme.category,
         scheme.state,
         scheme.benefit_type,
         scheme.eligibility ?? "",
         scheme.eligibility_hi ?? "",
+        scheme.eligibility_pa ?? "",
+        scheme.eligibility_mr ?? "",
         scheme.ministry ?? "",
         scheme.official_portal_name ?? "",
         ...(scheme.benefits ?? []),
         ...(scheme.benefits_hi ?? []),
+        ...(scheme.benefits_pa ?? []),
+        ...(scheme.benefits_mr ?? []),
         ...(scheme.documents ?? []),
         ...(scheme.documents_hi ?? []),
+        ...(scheme.documents_pa ?? []),
+        ...(scheme.documents_mr ?? []),
       ]
         .join(" ")
         .toLowerCase();

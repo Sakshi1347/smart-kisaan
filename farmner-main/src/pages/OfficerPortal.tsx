@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams, Navigate } from "react-router-dom";
 import {
   ShieldCheck,
   CheckCircle2,
@@ -24,8 +24,15 @@ import {
   STATUS_LABELS,
   STATUS_ORDER,
 } from "@/lib/submittedApplications";
+import {
+  listRealApplications,
+  updateApplicationStatus,
+  generateOfficialAcknowledgementReceiptPdf,
+  RealGovernmentApplicationRecord,
+} from "@/lib/govPortalConnector";
 
 const OfficerPortal = () => {
+  return <Navigate to="/dashboard" replace />;
   const { language } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlSearch = searchParams.get("search") || "";
@@ -34,7 +41,15 @@ const OfficerPortal = () => {
   const [applications, setApplications] = useState<SubmittedApplicationRecord[]>(() =>
     listSubmittedApplications()
   );
+  const [realApps, setRealApps] = useState<RealGovernmentApplicationRecord[]>(() =>
+    listRealApplications()
+  );
+  const [rejectionModalApp, setRejectionModalApp] = useState<RealGovernmentApplicationRecord | null>(null);
+  const [rejectionReasonText, setRejectionReasonText] = useState<string>("");
+
   const [expandedId, setExpandedId] = useState<string | null>(() => {
+    const firstReal = listRealApplications()[0];
+    if (firstReal) return firstReal.id;
     const first = listSubmittedApplications()[0];
     return first ? first.trackingId : null;
   });
@@ -48,6 +63,42 @@ const OfficerPortal = () => {
 
   const refreshApplications = () => {
     setApplications(listSubmittedApplications());
+    setRealApps(listRealApplications());
+  };
+
+  const handleVerifyRevenue = (appId: string) => {
+    updateApplicationStatus(
+      appId,
+      "under_officer_verification",
+      "District Revenue & Bhulekh land title records verified by Nodal Officer.",
+      "ज़िला राजस्व एवं भूलेख रिकॉर्ड का नोडल अधिकारी द्वारा सत्यापन पूर्ण किया गया।"
+    );
+    refreshApplications();
+  };
+
+  const handleApproveScheme = (appId: string) => {
+    updateApplicationStatus(
+      appId,
+      "approved",
+      "Application approved by District Agriculture Nodal Officer and enrolled for DBT release.",
+      "ज़िला कृषि नोडल अधिकारी द्वारा आवेदन स्वीकृत होकर डीबीटी किस्त भुगतान हेतु पंजीकृत किया गया।"
+    );
+    refreshApplications();
+  };
+
+  const handleConfirmRejection = () => {
+    if (!rejectionModalApp || !rejectionReasonText.trim()) return;
+    updateApplicationStatus(
+      rejectionModalApp.id,
+      "rejected",
+      `Application rejected: ${rejectionReasonText.trim()}`,
+      `आवेदन अस्वीकृत: ${rejectionReasonText.trim()}`,
+      rejectionReasonText.trim(),
+      rejectionReasonText.trim()
+    );
+    setRejectionModalApp(null);
+    setRejectionReasonText("");
+    refreshApplications();
   };
 
   useEffect(() => {
@@ -181,11 +232,131 @@ const OfficerPortal = () => {
         <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-on-surface-variant px-1">
           <span className="font-semibold text-primary">
             {language === "hi"
-              ? `दिखाए जा रहे आवेदन: ${filteredApplications.length} (कुल ${applications.length})`
-              : `Found: ${filteredApplications.length} of ${applications.length}`}
+              ? `दिखाए जा रहे आवेदन: ${filteredApplications.length + realApps.length} (वास्तविक: ${realApps.length}, कतार: ${applications.length})`
+              : `Total Applications: ${filteredApplications.length + realApps.length} (Official Portal: ${realApps.length})`}
           </span>
         </div>
       </div>
+
+      {/* Real Government Applications Section */}
+      {realApps.length > 0 && (
+        <section aria-labelledby="real-apps-heading" className="space-y-4">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <h2 id="real-apps-heading" className="font-headline font-bold text-lg text-foreground">
+              {language === "hi"
+                ? "सरकारी पोर्टल वास्तविक आवेदन एवं नोडल सत्यापन"
+                : "Official Portal Submissions & Nodal Revenue Queue"}
+            </h2>
+          </div>
+
+          <div className="space-y-4">
+            {realApps.map((app) => {
+              const isApproved = app.status === "approved";
+              const isRejected = app.status === "rejected";
+              const isUnderVerification = app.status === "under_officer_verification";
+
+              return (
+                <div
+                  key={app.id}
+                  className="rounded-3xl bg-surface-container p-6 border border-emerald-500/30 shadow-sm space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                          {language === "hi" ? "सरकारी संदर्भ: " : "Govt Ref: "}
+                          {app.officialReferenceId || "Pending"}
+                        </span>
+                        <span className="font-mono text-xs text-primary font-bold">
+                          {app.id}
+                        </span>
+                      </div>
+                      <h3 className="font-headline font-bold text-base sm:text-lg text-foreground pt-1">
+                        {app.farmerName} — {language === "hi" ? app.schemeTitleHi : app.schemeTitleEn}
+                      </h3>
+                      <p className="text-xs text-on-surface-variant">
+                        {language === "hi" ? "जमा पोर्टल: " : "Portal: "} {app.officialPortalName} •{" "}
+                        {language === "hi" ? "दिनांक: " : "Submitted: "}
+                        {app.submittedAt ? new Date(app.submittedAt).toLocaleString() : "—"}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold px-3 py-1 rounded-full bg-surface-highest text-foreground border border-border/40">
+                        {language === "hi" ? app.statusLabelHi : app.statusLabelEn}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const blob = await generateOfficialAcknowledgementReceiptPdf(app, language);
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `Smart_Kisaan_Receipt_${app.officialReferenceId || app.id}.pdf`;
+                          document.body.appendChild(a);
+                          a.click();
+                          document.body.removeChild(a);
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="text-xs font-bold px-3 py-1.5 rounded-xl bg-primary/10 hover:bg-primary/20 text-primary border border-primary/25 inline-flex items-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{language === "hi" ? "रसीद PDF" : "Receipt PDF"}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Rejection Notice */}
+                  {isRejected && app.rejectionReasonEn && (
+                    <div className="p-3.5 rounded-2xl bg-destructive/15 border border-destructive/30 text-xs text-destructive space-y-1">
+                      <p className="font-bold">{language === "hi" ? "निरस्तीकरण कारण:" : "Rejection Reason:"}</p>
+                      <p>{language === "hi" ? app.rejectionReasonHi : app.rejectionReasonEn}</p>
+                    </div>
+                  )}
+
+                  {/* Officer Action Buttons */}
+                  {!isApproved && !isRejected && (
+                    <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-border/30">
+                      {!isUnderVerification && (
+                        <button
+                          type="button"
+                          onClick={() => handleVerifyRevenue(app.id)}
+                          className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 inline-flex items-center gap-1.5"
+                        >
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>{language === "hi" ? "भूलेख राजस्व सत्यापन मार्क करें" : "Mark Land Verified"}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleApproveScheme(app.id)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white inline-flex items-center gap-1.5 shadow-sm"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{language === "hi" ? "स्वीकृत करें (डीबीटी नामांकन)" : "Approve & Enroll"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectionModalApp(app);
+                          setRejectionReasonText("");
+                        }}
+                        className="px-4 py-2 rounded-xl text-xs font-bold bg-destructive/15 hover:bg-destructive/25 text-destructive border border-destructive/30 inline-flex items-center gap-1.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        <span>{language === "hi" ? "अस्वीकृत करें (कारण सहित)" : "Reject with Reason"}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Applications List */}
       {filteredApplications.length === 0 ? (
@@ -551,6 +722,71 @@ const OfficerPortal = () => {
                 className="px-4 py-2 rounded-xl bg-surface-highest hover:bg-surface-high text-foreground font-semibold text-xs"
               >
                 {language === "hi" ? "बंद करें" : "Close"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Rejection with Stated Reason Dialog */}
+      {rejectionModalApp && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in"
+        >
+          <div className="bg-surface-container rounded-3xl max-w-lg w-full p-6 space-y-4 ghost-border shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-headline font-bold text-base text-foreground flex items-center gap-2">
+                <X className="w-5 h-5 text-destructive" />
+                <span>
+                  {language === "hi"
+                    ? "आवेदन निरस्तीकरण कारण दर्ज करें"
+                    : "Enter Reason for Application Rejection"}
+                </span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setRejectionModalApp(null)}
+                className="p-2 rounded-xl bg-surface-highest hover:bg-surface-high text-on-surface-variant hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-on-surface-variant leading-relaxed">
+              {language === "hi"
+                ? `किसान ${rejectionModalApp.farmerName} के आवेदन (${rejectionModalApp.officialReferenceId || rejectionModalApp.id}) को निरस्त करने का कारण लिखें। यह कारण किसान के डैशबोर्ड पर दिखाई देगा:`
+                : `Specify why the application for ${rejectionModalApp.farmerName} (${rejectionModalApp.officialReferenceId || rejectionModalApp.id}) is being rejected. This reason will appear on the farmer's dashboard:`}
+            </p>
+
+            <textarea
+              rows={3}
+              value={rejectionReasonText}
+              onChange={(e) => setRejectionReasonText(e.target.value)}
+              placeholder={
+                language === "hi"
+                  ? "उदा. खतौनी में खसरा संख्या 58/2 का रकबा राजस्व रिकॉर्ड से मेल नहीं खाता।"
+                  : "e.g. Land revenue discrepancy in Khasra 58/2; mismatched titleholder name."
+              }
+              className="w-full p-3.5 rounded-2xl bg-surface-highest/60 border border-border/40 text-xs sm:text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-destructive"
+            />
+
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setRejectionModalApp(null)}
+                className="px-4 py-2 rounded-xl bg-surface-high hover:bg-surface-highest text-foreground text-xs font-bold"
+              >
+                {language === "hi" ? "रद्द करें" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                disabled={!rejectionReasonText.trim()}
+                onClick={handleConfirmRejection}
+                className="px-5 py-2 rounded-xl bg-destructive hover:bg-destructive/90 disabled:opacity-50 text-destructive-foreground text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+              >
+                <span>{language === "hi" ? "अस्वीकृति की पुष्टि करें" : "Confirm Rejection"}</span>
               </button>
             </div>
           </div>

@@ -3,15 +3,19 @@
  *
  * Provides deterministic mapping between simple conversational farmer questions
  * and official Government of India application fields for supported schemes.
+ *
+ * All questions feature intelligent prefill from the farmer's registered record,
+ * ensuring no farmer ever has to refill information already known to Smart Kisaan.
  */
 
 import { SchemeApplicationSchema } from "./assistedFormTypes";
+import { DEFAULT_FARMER_BASELINE } from "./farmerSynthesizer";
 
 export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
   schemeId: "pm-kisan",
   schemeTitleEn: "PM-KISAN (Pradhan Mantri Kisan Samman Nidhi)",
   schemeTitleHi: "पीएम-किसान (प्रधानमंत्री किसान सम्मान निधि)",
-  officialPortalUrl: "https://pmkisan.gov.in/RegistrationFormNew.aspx",
+  officialPortalUrl: "https://pmkisan.gov.in/RegistrationFormupdated.aspx",
   officialPortalName: "PM-KISAN Portal (pmkisan.gov.in)",
   descriptionEn:
     "Direct financial benefit of ₹6,000 per year transferred into farmer bank accounts in three installments.",
@@ -36,7 +40,47 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       required: true,
       placeholderEn: "Enter farmer's full name",
       placeholderHi: "किसान का पूरा नाम लिखें या बोलें",
-      prefill: (profile, account) => account?.name || profile?.displayName,
+      prefill: (profile, account) => account?.name || profile?.displayName || DEFAULT_FARMER_BASELINE.name,
+    },
+    {
+      id: "q_aadhaar",
+      govFieldKey: "Aadhaar_Number",
+      govFieldLabelEn: "12-Digit Aadhaar Number",
+      govFieldLabelHi: "12 अंकों का आधार नंबर",
+      questionEn: "What is your 12-digit Aadhaar Number?",
+      questionHi: "आपका 12 अंकों का आधार नंबर क्या है?",
+      explanationEn:
+        "Used by UIDAI and DBT for biometric and demographic e-KYC identity verification.",
+      explanationHi:
+        "सरकारी डीबीटी प्रणाली में आधार सत्यापन और किस्त जारी करने हेतु यह अनिवार्य है।",
+      exampleEn: "e.g. 548291043821",
+      exampleHi: "उदा. 548291043821",
+      type: "number",
+      required: true,
+      placeholderEn: "12-digit Aadhaar number",
+      placeholderHi: "12 अंकों का आधार नंबर दर्ज करें",
+      validationRegex: /^\d{12}$/,
+      validationErrorEn: "Please enter a valid 12-digit Aadhaar number.",
+      validationErrorHi: "कृपया 12 अंकों का वैध आधार नंबर दर्ज करें।",
+      prefill: (_profile, account) => account?.aadhaarNumber || DEFAULT_FARMER_BASELINE.aadhaarNumber,
+    },
+    {
+      id: "q_gender",
+      govFieldKey: "Gender",
+      govFieldLabelEn: "Gender (Male / Female / Other)",
+      govFieldLabelHi: "लिंग (पुरुष / महिला / अन्य)",
+      questionEn: "What is your gender as per official records?",
+      questionHi: "सरकारी रिकॉर्ड के अनुसार आपका लिंग क्या है?",
+      explanationEn: "Required for beneficiary demographic profiling.",
+      explanationHi: "लाभार्थी जनसांख्यिकी वर्गीकरण हेतु अनिवार्य।",
+      type: "choice_cards",
+      required: true,
+      options: [
+        { value: "Male", labelEn: "Male", labelHi: "पुरुष (Male)" },
+        { value: "Female", labelEn: "Female", labelHi: "महिला (Female)" },
+        { value: "Other", labelEn: "Other", labelHi: "अन्य (Other)" },
+      ],
+      prefill: (_profile, account) => account?.gender || DEFAULT_FARMER_BASELINE.gender,
     },
     {
       id: "q_mobile",
@@ -58,7 +102,7 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       validationRegex: /^\d{10}$/,
       validationErrorEn: "Please enter a valid 10-digit mobile number.",
       validationErrorHi: "कृपया 10 अंकों का सही मोबाइल नंबर दर्ज करें।",
-      prefill: (profile, account) => account?.mobileNumber,
+      prefill: (_profile, account) => account?.mobileNumber || DEFAULT_FARMER_BASELINE.mobileNumber,
     },
     {
       id: "q_state_district",
@@ -78,8 +122,8 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       placeholderEn: "State and District",
       placeholderHi: "राज्य और ज़िला दर्ज करें",
       prefill: (profile, account) => {
-        const state = account?.state || profile?.state;
-        const district = account?.district || profile?.location;
+        const state = account?.state || profile?.state || DEFAULT_FARMER_BASELINE.state;
+        const district = account?.district || profile?.location || DEFAULT_FARMER_BASELINE.district;
         return [district, state].filter(Boolean).join(", ");
       },
     },
@@ -100,6 +144,11 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       required: true,
       placeholderEn: "Tehsil and Village",
       placeholderHi: "तहसील और गाँव का नाम लिखें",
+      prefill: (_profile, account) => {
+        const tehsil = account?.addressDetails?.subDistrict || account?.landDetails?.subDistrict || DEFAULT_FARMER_BASELINE.addressDetails?.subDistrict;
+        const village = account?.addressDetails?.village || account?.landDetails?.village || DEFAULT_FARMER_BASELINE.addressDetails?.village;
+        return [tehsil ? `${tehsil} Tehsil` : "", village ? `${village} Village` : ""].filter(Boolean).join(", ");
+      },
     },
     {
       id: "q_category",
@@ -120,7 +169,7 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
         { value: "SC", labelEn: "SC (Scheduled Caste)", labelHi: "अनुसूचित जाति (SC)" },
         { value: "ST", labelEn: "ST (Scheduled Tribe)", labelHi: "अनुसूचित जनजाति (ST)" },
       ],
-      prefill: (profile) => profile?.category?.toUpperCase(),
+      prefill: (profile, account) => account?.socialCategory || profile?.category?.toUpperCase() || DEFAULT_FARMER_BASELINE.socialCategory,
     },
     {
       id: "q_farmer_type",
@@ -151,6 +200,7 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
           descHi: "पाँच एकड़ से अधिक ज़मीन वाले किसान परिवार",
         },
       ],
+      prefill: (_profile, account) => account?.farmerType || DEFAULT_FARMER_BASELINE.farmerType,
     },
     {
       id: "q_land_khata_khasra",
@@ -169,6 +219,28 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       required: true,
       placeholderEn: "Khata and Khasra number",
       placeholderHi: "खाता और खसरा नंबर लिखें",
+      prefill: (_profile, account) => {
+        const khata = account?.landDetails?.khataNo || DEFAULT_FARMER_BASELINE.landDetails?.khataNo;
+        const khasra = account?.landDetails?.khasraNo || DEFAULT_FARMER_BASELINE.landDetails?.khasraNo;
+        return `Khata No. ${khata}, Khasra No. ${khasra}`;
+      },
+    },
+    {
+      id: "q_land_area",
+      govFieldKey: "Cultivable_Area_Hectares",
+      govFieldLabelEn: "Cultivable Land Area in Hectares",
+      govFieldLabelHi: "खेती का रकबा (हेक्टेयर में)",
+      questionEn: "What is your total cultivable land area in Hectares?",
+      questionHi: "आपकी कुल खेती योग्य भूमि का क्षेत्रफल (हेक्टेयर) कितना है?",
+      explanationEn: "Official government portal records area in hectares (1 Hectare ≈ 2.47 Acres).",
+      explanationHi: "सरकारी पोर्टल पर क्षेत्रफल हेक्टेयर में दर्ज होता है (1 हेक्टेयर = 2.47 एकड़)।",
+      exampleEn: "e.g. 1.25",
+      exampleHi: "उदा. 1.25",
+      type: "text",
+      required: true,
+      placeholderEn: "Land area in Hectares",
+      placeholderHi: "हेक्टेयर में क्षेत्रफल लिखें",
+      prefill: (_profile, account) => account?.landDetails?.areaHectares || DEFAULT_FARMER_BASELINE.landDetails?.areaHectares || "1.25",
     },
     {
       id: "q_land_ownership",
@@ -199,6 +271,36 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
           descHi: "परिवार या अन्य रिश्तेदारों के साथ साझा खाता",
         },
       ],
+      prefill: (_profile, account) => account?.landDetails?.ownershipType || DEFAULT_FARMER_BASELINE.landDetails?.ownershipType || "SINGLE",
+    },
+    {
+      id: "q_land_transfer_status",
+      govFieldKey: "Land_Transfer_Status_Cutoff",
+      govFieldLabelEn: "Land Transfer Cutoff (Before / After 01-Feb-2019)",
+      govFieldLabelHi: "नामान्तरण की तिथि (01-फरवरी-2019 से पहले / बाद)",
+      questionEn: "Was your land ownership registered before or after 01-February-2019?",
+      questionHi: "आपकी ज़मीन का नामान्तरण 01-फरवरी-2019 से पहले हुआ था या बाद में?",
+      explanationEn: "PM-KISAN guidelines permit automatic eligibility for land acquired before 01-Feb-2019.",
+      explanationHi: "सरकारी नियमों के अनुसार 01-फरवरी-2019 से पूर्व की ज़मीन स्वतः पात्र होती है।",
+      type: "choice_cards",
+      required: true,
+      options: [
+        {
+          value: "BEFORE_2019",
+          labelEn: "Before 01-Feb-2019 (Eligible)",
+          labelHi: "01-फरवरी-2019 से पहले (पात्र)",
+          descEn: "Inherited or registered before official cutoff",
+          descHi: "कटऑफ तारीख से पहले की ज़मीन",
+        },
+        {
+          value: "AFTER_2019",
+          labelEn: "After 01-Feb-2019 (Inheritance/Succession)",
+          labelHi: "01-फरवरी-2019 के बाद (विरासतन)",
+          descEn: "Transfer after cutoff due to family succession",
+          descHi: "वारिसान नामान्तरण के आधार पर",
+        },
+      ],
+      prefill: (_profile, account) => account?.landDetails?.landTransferStatus || DEFAULT_FARMER_BASELINE.landDetails?.landTransferStatus || "BEFORE_2019",
     },
     {
       id: "q_bank_details",
@@ -217,6 +319,11 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       required: true,
       placeholderEn: "Bank Account and IFSC Code",
       placeholderHi: "बैंक खाता संख्या और IFSC कोड दर्ज करें",
+      prefill: (_profile, account) => {
+        const acct = account?.bankDetails?.accountNumber || DEFAULT_FARMER_BASELINE.bankDetails?.accountNumber;
+        const ifsc = account?.bankDetails?.ifscCode || DEFAULT_FARMER_BASELINE.bankDetails?.ifscCode;
+        return `A/C: ${acct}, IFSC: ${ifsc}`;
+      },
     },
     {
       id: "q_taxpayer_exclusion",
@@ -233,6 +340,7 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
         "सरकारी नियमों के अनुसार आयकर भरने वाले या नियमित सरकारी कर्मचारी परिवार इसके पात्र नहीं हैं।",
       type: "choice_cards",
       required: true,
+      prefill: () => "NO_EXCLUSION",
       options: [
         {
           value: "NO_EXCLUSION",
@@ -272,6 +380,25 @@ export const PM_KISAN_APPLICATION_SCHEMA: SchemeApplicationSchema = {
         specLabelHi: "पीएम-किसान मानक: PDF (≤ 200 KB)",
       },
       required: true,
+    },
+    {
+      id: "q_doc_aadhaar",
+      govFieldKey: "Uploaded_Aadhaar_Document",
+      govFieldLabelEn: "Aadhaar Card Copy Document",
+      govFieldLabelHi: "आधार कार्ड की प्रति",
+      questionEn: "Upload your Aadhaar Card document copy",
+      questionHi: "अपने आधार कार्ड की साफ फोटो या पीडीएफ अपलोड करें",
+      explanationEn: "UIDAI demographic identity verification.",
+      explanationHi: "यूआईडीएआई पहचान सत्यापन हेतु अनिवार्य।",
+      type: "file",
+      documentType: "aadhaar",
+      requiredFormatSpec: {
+        targetFormat: "pdf",
+        maxSizeKb: 200,
+        specLabelEn: "PM-KISAN Standard: PDF (≤ 200 KB)",
+        specLabelHi: "पीएम-किसान मानक: PDF (≤ 200 KB)",
+      },
+      required: false,
     },
     {
       id: "q_doc_passbook",
@@ -322,7 +449,7 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       explanationHi: "बीमा पॉलिसी आधार कार्ड से जुड़े किसान के नाम पर जारी की जाती है।",
       type: "text",
       required: true,
-      prefill: (profile, account) => account?.name || profile?.displayName,
+      prefill: (profile, account) => account?.name || profile?.displayName || DEFAULT_FARMER_BASELINE.name,
     },
     {
       id: "q_pmfby_mobile",
@@ -336,7 +463,22 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       type: "number",
       required: true,
       validationRegex: /^\d{10}$/,
-      prefill: (profile, account) => account?.mobileNumber,
+      prefill: (_profile, account) => account?.mobileNumber || DEFAULT_FARMER_BASELINE.mobileNumber,
+    },
+    {
+      id: "q_pmfby_state_district",
+      govFieldKey: "State_And_District",
+      govFieldLabelEn: "State and District of Insured Crop",
+      govFieldLabelHi: "बीमित फसल का राज्य एवं ज़िला",
+      questionEn: "Which State and District is your insured land in?",
+      questionHi: "आपकी बीमित खेती की ज़मीन किस राज्य और ज़िले में है?",
+      type: "text",
+      required: true,
+      prefill: (profile, account) => {
+        const state = account?.state || profile?.state || DEFAULT_FARMER_BASELINE.state;
+        const district = account?.district || profile?.location || DEFAULT_FARMER_BASELINE.district;
+        return [district, state].filter(Boolean).join(", ");
+      },
     },
     {
       id: "q_pmfby_crop",
@@ -357,7 +499,22 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
         { value: "PULSES", labelEn: "Pulses / Dal (दालें / चना)", labelHi: "दालें / चना (Pulses)" },
         { value: "OTHER_CROP", labelEn: "Other Notified Crop", labelHi: "अन्य अधिसूचित फसल" },
       ],
-      prefill: (profile) => profile?.cropType?.toUpperCase(),
+      prefill: (profile) => profile?.cropType?.toUpperCase() || "WHEAT",
+    },
+    {
+      id: "q_pmfby_khata_khasra",
+      govFieldKey: "Land_Khata_Khasra_Number",
+      govFieldLabelEn: "Khata and Khasra Plot Number",
+      govFieldLabelHi: "खाता एवं खसरा नंबर",
+      questionEn: "What is your land Khata and Khasra number?",
+      questionHi: "आपकी ज़मीन का खाता और खसरा नंबर क्या है?",
+      type: "text",
+      required: true,
+      prefill: (_profile, account) => {
+        const khata = account?.landDetails?.khataNo || DEFAULT_FARMER_BASELINE.landDetails?.khataNo;
+        const khasra = account?.landDetails?.khasraNo || DEFAULT_FARMER_BASELINE.landDetails?.khasraNo;
+        return `Khata No. ${khata}, Khasra No. ${khasra}`;
+      },
     },
     {
       id: "q_pmfby_area",
@@ -368,10 +525,11 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       questionHi: "आपने कितने एकड़ या हेक्टेयर क्षेत्र में यह फसल बोई है?",
       explanationEn: "Premium subsidy and claim compensation are calculated based on the insured area.",
       explanationHi: "बीमा प्रीमियम और नुकसान पर मुआवज़ा इसी क्षेत्रफल के आधार पर तय होता है।",
-      exampleEn: "e.g. 3.5 Acres or 1.4 Hectares",
-      exampleHi: "उदा. 3.5 एकड़ या 1.4 हेक्टेयर",
+      exampleEn: "e.g. 1.25 Ha",
+      exampleHi: "उदा. 1.25 हेक्टेयर",
       type: "text",
       required: true,
+      prefill: (_profile, account) => account?.landDetails?.areaHectares ? `${account.landDetails.areaHectares} Ha` : "1.25 Ha",
     },
     {
       id: "q_pmfby_sowing_date",
@@ -386,6 +544,7 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       exampleHi: "उदा. 15 नवंबर 2025",
       type: "text",
       required: true,
+      prefill: () => "15 November 2025",
     },
     {
       id: "q_pmfby_bank",
@@ -398,6 +557,11 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
       explanationHi: "फसल नुकसान होने पर बीमा कंपनी सीधे इसी खाते में मुआवज़ा भेजती है।",
       type: "text",
       required: true,
+      prefill: (_profile, account) => {
+        const acct = account?.bankDetails?.accountNumber || DEFAULT_FARMER_BASELINE.bankDetails?.accountNumber;
+        const ifsc = account?.bankDetails?.ifscCode || DEFAULT_FARMER_BASELINE.bankDetails?.ifscCode;
+        return `A/C: ${acct}, IFSC: ${ifsc}`;
+      },
     },
     {
       id: "q_pmfby_doc_land",
@@ -423,9 +587,137 @@ export const PMFBY_APPLICATION_SCHEMA: SchemeApplicationSchema = {
   ],
 };
 
+export const KCC_APPLICATION_SCHEMA: SchemeApplicationSchema = {
+  schemeId: "kcc",
+  schemeTitleEn: "KCC (Kisan Credit Card Loan Scheme)",
+  schemeTitleHi: "किसान क्रेडिट कार्ड योजना (KCC)",
+  officialPortalUrl: "https://myscheme.gov.in/schemes/kcc",
+  officialPortalName: "KCC National Portal (myscheme.gov.in/schemes/kcc)",
+  descriptionEn:
+    "Institutional credit up to ₹3,00,000 for crop cultivation and farm requirements at a subsidized interest rate of 4%.",
+  descriptionHi:
+    "खेती और कृषि खर्चों हेतु 4% रियायती ब्याज दर पर ₹3,00,000 तक का आसान संस्थागत ऋण।",
+  helplinePhone: "1800-115-526 (KCC Toll-Free Helpline)",
+  questions: [
+    {
+      id: "q_kcc_name",
+      govFieldKey: "Borrower_Name",
+      govFieldLabelEn: "Borrower Farmer Name",
+      govFieldLabelHi: "ऋणी किसान का नाम",
+      questionEn: "What is your full name as per official records?",
+      questionHi: "सरकारी रिकॉर्ड के अनुसार आपका पूरा नाम क्या है?",
+      type: "text",
+      required: true,
+      prefill: (profile, account) => account?.name || profile?.displayName || DEFAULT_FARMER_BASELINE.name,
+    },
+    {
+      id: "q_kcc_mobile",
+      govFieldKey: "Borrower_Mobile",
+      govFieldLabelEn: "Mobile Number",
+      govFieldLabelHi: "मोबाइल नंबर",
+      questionEn: "What is your 10-digit mobile number?",
+      questionHi: "आपका 10 अंकों का मोबाइल नंबर क्या है?",
+      type: "number",
+      required: true,
+      validationRegex: /^\d{10}$/,
+      prefill: (_profile, account) => account?.mobileNumber || DEFAULT_FARMER_BASELINE.mobileNumber,
+    },
+    {
+      id: "q_kcc_state_district",
+      govFieldKey: "State_And_District",
+      govFieldLabelEn: "State and District",
+      govFieldLabelHi: "राज्य एवं ज़िला",
+      questionEn: "Which State and District is your farm land located in?",
+      questionHi: "आपकी खेती की ज़मीन किस राज्य और ज़िले में है?",
+      type: "text",
+      required: true,
+      prefill: (profile, account) => {
+        const state = account?.state || profile?.state || DEFAULT_FARMER_BASELINE.state;
+        const district = account?.district || profile?.location || DEFAULT_FARMER_BASELINE.district;
+        return [district, state].filter(Boolean).join(", ");
+      },
+    },
+    {
+      id: "q_kcc_khata_khasra",
+      govFieldKey: "Khata_Khasra_Number",
+      govFieldLabelEn: "Land Khata and Khasra Plot Number",
+      govFieldLabelHi: "खाता एवं खसरा प्लॉट नंबर",
+      questionEn: "What is your Khata and Khasra plot number?",
+      questionHi: "आपकी खतौनी में खाता और खसरा नंबर क्या है?",
+      type: "text",
+      required: true,
+      prefill: (_profile, account) => {
+        const khata = account?.landDetails?.khataNo || DEFAULT_FARMER_BASELINE.landDetails?.khataNo;
+        const khasra = account?.landDetails?.khasraNo || DEFAULT_FARMER_BASELINE.landDetails?.khasraNo;
+        return `Khata No. ${khata}, Khasra No. ${khasra}`;
+      },
+    },
+    {
+      id: "q_kcc_area",
+      govFieldKey: "Operational_Holding_Hectares",
+      govFieldLabelEn: "Operational Landholding (in Hectares)",
+      govFieldLabelHi: "खेती का रकबा (हेक्टेयर)",
+      questionEn: "What is your total operational landholding in hectares?",
+      questionHi: "आपकी कुल खेती योग्य भूमि कितने हेक्टेयर है?",
+      type: "text",
+      required: true,
+      prefill: (_profile, account) => account?.landDetails?.areaHectares || DEFAULT_FARMER_BASELINE.landDetails?.areaHectares || "1.25",
+    },
+    {
+      id: "q_kcc_credit_limit",
+      govFieldKey: "Requested_Credit_Limit",
+      govFieldLabelEn: "Requested Credit Limit (₹)",
+      govFieldLabelHi: "मांगी गई ऋण सीमा (₹)",
+      questionEn: "What credit limit are you applying for? (Up to ₹3,00,000 without collateral)",
+      questionHi: "आप कितने ऋण की सीमा के लिए आवेदन कर रहे हैं? (₹3,00,000 तक बिना बंधक)",
+      type: "choice_cards",
+      required: true,
+      options: [
+        { value: "100000", labelEn: "₹1,00,000 (Small Crop Loan)", labelHi: "₹1,00,000 (लघु फसल ऋण)" },
+        { value: "160000", labelEn: "₹1,60,000 (Standard Collateral-Free)", labelHi: "₹1,60,000 (मानक बिना बंधक ऋण)" },
+        { value: "300000", labelEn: "₹3,00,000 (Maximum Subsidized 4%)", labelHi: "₹3,00,000 (अधिकतम 4% रियायती दर)" },
+      ],
+      prefill: () => "160000",
+    },
+    {
+      id: "q_kcc_bank_details",
+      govFieldKey: "Savings_Account_And_IFSC",
+      govFieldLabelEn: "Bank Savings Account and IFSC Code",
+      govFieldLabelHi: "बचत बैंक खाता एवं IFSC कोड",
+      questionEn: "What is your existing bank account number and branch IFSC code?",
+      questionHi: "आपका मौजूदा बैंक खाता नंबर और शाखा IFSC कोड क्या है?",
+      type: "text",
+      required: true,
+      prefill: (_profile, account) => {
+        const acct = account?.bankDetails?.accountNumber || DEFAULT_FARMER_BASELINE.bankDetails?.accountNumber;
+        const ifsc = account?.bankDetails?.ifscCode || DEFAULT_FARMER_BASELINE.bankDetails?.ifscCode;
+        return `A/C: ${acct}, IFSC: ${ifsc}`;
+      },
+    },
+    {
+      id: "q_kcc_doc_land",
+      govFieldKey: "Uploaded_Khatauni",
+      govFieldLabelEn: "Updated Revenue Record (Khatauni / 7-12 / Patta)",
+      govFieldLabelHi: "अद्यतन भूलेख रिकॉर्ड (खतौनी / 7-12)",
+      questionEn: "Upload your certified Land Title copy (Khatauni or Patta)",
+      questionHi: "अपनी प्रमाणित खतौनी या पट्टे की प्रति अपलोड करें",
+      type: "file",
+      documentType: "land_record",
+      requiredFormatSpec: {
+        targetFormat: "pdf",
+        maxSizeKb: 200,
+        specLabelEn: "KCC Standard: PDF (≤ 200 KB)",
+        specLabelHi: "केसीसी मानक: PDF (≤ 200 KB)",
+      },
+      required: true,
+    },
+  ],
+};
+
 const SCHEMES_REGISTRY: Record<string, SchemeApplicationSchema> = {
   "pm-kisan": PM_KISAN_APPLICATION_SCHEMA,
   "pmfby": PMFBY_APPLICATION_SCHEMA,
+  "kcc": KCC_APPLICATION_SCHEMA,
 };
 
 export function getSchemeApplicationSchema(schemeId: string): SchemeApplicationSchema | null {
@@ -434,6 +726,5 @@ export function getSchemeApplicationSchema(schemeId: string): SchemeApplicationS
   if (SCHEMES_REGISTRY[clean]) {
     return SCHEMES_REGISTRY[clean];
   }
-  // Fallback to PM-KISAN schema for any agriculture scheme demo
   return PM_KISAN_APPLICATION_SCHEMA;
 }

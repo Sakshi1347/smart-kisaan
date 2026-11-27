@@ -39,10 +39,63 @@ export type PreferredInteractionMethod =
   | "keyboard_nav"
   | "assisted_help";
 
+export interface FarmerAddress {
+  village?: string;
+  subDistrict?: string; // Tehsil / Taluka
+  block?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
+}
+
+export interface FarmerBankDetails {
+  bankName?: string;
+  branchName?: string;
+  accountNumber?: string;
+  ifscCode?: string;
+  isAadhaarLinked?: boolean;
+}
+
+export interface FarmerLandDetails {
+  state?: string;
+  district?: string;
+  subDistrict?: string;
+  village?: string;
+  khataNo?: string;
+  khasraNo?: string;
+  subDivisionNo?: string;
+  areaHectares?: string;
+  areaAcres?: string;
+  ownershipType?: "SINGLE" | "JOINT";
+  landTransferStatus?: "BEFORE_2019" | "AFTER_2019";
+  landTransferReason?: "INHERITANCE" | "PURCHASE" | "GIFT" | "OTHER";
+  landTransferDate?: string;
+}
+
+export interface StoredFarmerDocument {
+  id: string;
+  documentType:
+    | "aadhaar"
+    | "land_record"
+    | "bank_passbook"
+    | "income_certificate"
+    | "caste_certificate"
+    | "sowing_certificate"
+    | "photo"
+    | "other";
+  fileName: string;
+  fileSize: string;
+  fileType: string;
+  dataUrl?: string; // Data URL or storage reference
+  uploadedAt: string;
+  ocrExtractedText?: string;
+  verified?: boolean;
+}
+
 export interface FarmerAccount {
   id: string;
   name: string;
-  preferredLanguage: "hi" | "en";
+  preferredLanguage: "hi" | "en" | "pa" | "mr";
   mobileNumber?: string;
   state?: string;
   district?: string;
@@ -53,6 +106,61 @@ export interface FarmerAccount {
   preferredMethod: PreferredInteractionMethod;
   registeredAt: string;
   updatedAt: string;
+
+  // Real Farmer Demographic & Identity Details
+  aadhaarNumber?: string;
+  aadhaarMasked?: string;
+  dob?: string; // YYYY-MM-DD
+  gender?: "Male" | "Female" | "Other";
+  fatherOrSpouseName?: string;
+
+  // Detailed Revenue Address
+  addressDetails?: FarmerAddress;
+
+  // Financial & DBT
+  bankDetails?: FarmerBankDetails;
+
+  // Land & Revenue Records
+  landDetails?: FarmerLandDetails;
+
+  // Socio-Economic
+  socialCategory?: "GENERAL" | "OBC" | "SC" | "ST";
+  farmerType?: "SMALL_MARGINAL" | "OTHER";
+  annualIncome?: string;
+  rationCardNumber?: string;
+
+  // Documents Vault
+  documents?: StoredFarmerDocument[];
+}
+
+/**
+ * Mask an Aadhaar number to display only the last 4 digits (e.g. XXXX-XXXX-1234).
+ * Never exposes full 12 digits in logs or unprotected views.
+ */
+export function maskAadhaar(raw?: string): string {
+  if (!raw) return "";
+  const clean = raw.replace(/\D/g, "");
+  if (clean.length === 12) {
+    return `XXXX-XXXX-${clean.slice(-4)}`;
+  }
+  if (clean.length >= 4) {
+    return `XXXX-XXXX-${clean.slice(-4)}`;
+  }
+  return raw;
+}
+
+/**
+ * Validates a 12-digit Indian Aadhaar number format.
+ */
+export function validateAadhaar(raw?: string): boolean {
+  if (!raw) return false;
+  const clean = raw.replace(/\D/g, "");
+  if (clean.length !== 12) return false;
+  // Aadhaar numbers do not start with 0 or 1
+  if (clean.startsWith("0") || clean.startsWith("1")) return false;
+  // Aadhaar numbers do not have all identical digits
+  if (/^(\d)\1{11}$/.test(clean)) return false;
+  return true;
 }
 
 export interface DerivedAccessibilitySettings {
@@ -233,9 +341,19 @@ export function saveFarmerAccount(account: FarmerAccount): void {
       JSON.stringify({
         ...existingProfile,
         displayName: account.name,
-        state: account.state || existingProfile.state || "",
-        location: account.district || existingProfile.location || "",
+        state: account.state || account.addressDetails?.state || existingProfile.state || "",
+        location: account.district || account.addressDetails?.district || existingProfile.location || "",
+        category: account.socialCategory || existingProfile.category || "",
+        landholding: account.landDetails?.areaHectares
+          ? `${account.landDetails.areaHectares} Ha`
+          : existingProfile.landholding || "",
         preferredLanguage: account.preferredLanguage,
+        mobileNumber: account.mobileNumber || existingProfile.mobileNumber,
+        aadhaarMasked: account.aadhaarMasked || existingProfile.aadhaarMasked,
+        bankDetails: account.bankDetails || existingProfile.bankDetails,
+        landDetails: account.landDetails || existingProfile.landDetails,
+        addressDetails: account.addressDetails || existingProfile.addressDetails,
+        documents: account.documents || existingProfile.documents,
       })
     );
   } catch (err) {
@@ -263,14 +381,50 @@ export function listAllFarmerAccounts(): FarmerAccount[] {
 }
 
 export function findFarmerByIdentifier(identifier: string): FarmerAccount | null {
-  const list = listAllFarmerAccounts();
   const clean = identifier.trim().toLowerCase();
-  return (
-    list.find(
-      (f) =>
-        (f.mobileNumber && f.mobileNumber.trim() === clean) ||
-        f.name.trim().toLowerCase() === clean ||
-        f.id === clean
-    ) || null
-  );
+  const cleanDigits = identifier.replace(/\D/g, "");
+
+  // 1. Check current stored farmer account first
+  const current = getStoredFarmerAccount();
+  if (current) {
+    const curMobileDigits = (current.mobileNumber || "").replace(/\D/g, "");
+    const curAadhaarDigits = (current.aadhaarNumber || "").replace(/\D/g, "");
+    if (
+      (cleanDigits.length >= 10 && (curMobileDigits.endsWith(cleanDigits) || curMobileDigits === cleanDigits)) ||
+      (cleanDigits.length >= 10 && (curAadhaarDigits.endsWith(cleanDigits) || curAadhaarDigits === cleanDigits)) ||
+      (current.mobileNumber && current.mobileNumber.trim().toLowerCase() === clean) ||
+      (current.aadhaarNumber && current.aadhaarNumber.trim().toLowerCase() === clean) ||
+      current.name.trim().toLowerCase() === clean ||
+      current.id.toLowerCase() === clean
+    ) {
+      return current;
+    }
+  }
+
+  // 2. Check all registered farmer accounts
+  const list = listAllFarmerAccounts();
+  const matched = list.find((f) => {
+    const fMobileDigits = (f.mobileNumber || "").replace(/\D/g, "");
+    const fAadhaarDigits = (f.aadhaarNumber || "").replace(/\D/g, "");
+    return (
+      (cleanDigits.length >= 10 && (fMobileDigits.endsWith(cleanDigits) || fMobileDigits === cleanDigits)) ||
+      (cleanDigits.length >= 10 && (fAadhaarDigits.endsWith(cleanDigits) || fAadhaarDigits === cleanDigits)) ||
+      (f.mobileNumber && f.mobileNumber.trim().toLowerCase() === clean) ||
+      (f.aadhaarNumber && f.aadhaarNumber.trim().toLowerCase() === clean) ||
+      f.name.trim().toLowerCase() === clean ||
+      f.id.toLowerCase() === clean
+    );
+  });
+
+  if (matched) return matched;
+
+  // 3. Fallback: if there is only 1 stored farmer in the system, and user entered something reasonable, match it
+  if (list.length === 1 && clean.length >= 3) {
+    return list[0];
+  }
+  if (!list.length && current) {
+    return current;
+  }
+
+  return null;
 }

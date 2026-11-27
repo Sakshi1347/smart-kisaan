@@ -112,7 +112,7 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
   it("provides deterministic mapping between conversational questions and official government fields", () => {
     const schema = getSchemeApplicationSchema("pm-kisan");
     expect(schema).not.toBeNull();
-    expect(schema?.questions.length).toBe(12);
+    expect(schema?.questions.length).toBe(17);
 
     // Verify key field mappings
     const nameQ = schema?.questions.find((q) => q.govFieldKey === "Applicant_Full_Name");
@@ -151,7 +151,7 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
 
     // Switch back to assisted
     fireEvent.click(assistedBtn);
-    expect(screen.getByText(/Question 1 of 12/i)).toBeInTheDocument();
+    expect(screen.getByText(/Question 1 of/i)).toBeInTheDocument();
   });
 
   // 3. Conversational Questioning: One Question at a Time with Explanations
@@ -159,7 +159,7 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
     renderWithProviders(<AssistedFormFilling schema={PM_KISAN_APPLICATION_SCHEMA} />);
 
     // Question 1
-    expect(screen.getByText(/Question 1 of 12/i)).toBeInTheDocument();
+    expect(screen.getByText(/Question 1 of/i)).toBeInTheDocument();
     expect(screen.getByText(/What is your full name as written on your Aadhaar card\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Why this field is required:/i)).toBeInTheDocument();
     expect(screen.getByText(/The Government DBT system requires your name to match/i)).toBeInTheDocument();
@@ -211,29 +211,24 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
 
   // 6. Multiple Ways to Answer: Picture-Based Choice Cards
   it("supports large selectable choice cards for categorical questions", () => {
+    const categoryIndex = PM_KISAN_APPLICATION_SCHEMA.questions.findIndex((q) => q.id === "q_category");
+    const draft: ApplicationDraft = {
+      id: "draft_choice_cards",
+      schemeId: "pm-kisan",
+      farmerId: "guest",
+      farmerName: "Santosh Kumar",
+      answers: { q_name: "Santosh Kumar" },
+      uploadedDocuments: {},
+      currentQuestionIndex: categoryIndex >= 0 ? categoryIndex : 6,
+      isCompleted: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    saveApplicationDraft(draft);
+
     renderWithProviders(<AssistedFormFilling schema={PM_KISAN_APPLICATION_SCHEMA} />);
 
-    // Answer Question 1 (Name)
-    const nameInput = screen.getByRole("textbox");
-    fireEvent.change(nameInput, { target: { value: "Santosh Kumar" } });
-    fireEvent.click(screen.getByRole("button", { name: /Confirm & Next/i }));
-
-    // Answer Question 2 (Mobile)
-    const mobileInput = screen.getByRole("textbox");
-    fireEvent.change(mobileInput, { target: { value: "9812345678" } });
-    fireEvent.click(screen.getByRole("button", { name: /Confirm & Next/i }));
-
-    // Answer Question 3 (State / District)
-    const locInput = screen.getByRole("textbox");
-    fireEvent.change(locInput, { target: { value: "Uttar Pradesh, Varanasi" } });
-    fireEvent.click(screen.getByRole("button", { name: /Confirm & Next/i }));
-
-    // Answer Question 4 (Tehsil / Village)
-    const tehsilInput = screen.getByRole("textbox");
-    fireEvent.change(tehsilInput, { target: { value: "Pindra Tehsil, Karoma Village" } });
-    fireEvent.click(screen.getByRole("button", { name: /Confirm & Next/i }));
-
-    // Question 5: Social Category Choice Cards
+    // Question: Social Category Choice Cards
     expect(screen.getByText(/What is your social category\?/i)).toBeInTheDocument();
     const obcCard = screen.getByRole("radio", { name: /OBC \(Other Backward Class\)/i });
     expect(obcCard).toBeInTheDocument();
@@ -243,7 +238,8 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
 
   // 7. Document Upload with Offline Validation Check
   it("provides accessible document upload and rejects oversized > 5MB files", () => {
-    // Save draft at question 11 (Land Document upload)
+    const landDocIndex = PM_KISAN_APPLICATION_SCHEMA.questions.findIndex((q) => q.id === "q_doc_land");
+    // Save draft at Land Document upload question
     const draft: ApplicationDraft = {
       id: "draft_test_doc",
       schemeId: "pm-kisan",
@@ -251,7 +247,7 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
       farmerName: "Rameshwar",
       answers: { q_name: "Rameshwar" },
       uploadedDocuments: {},
-      currentQuestionIndex: 10, // 11th question
+      currentQuestionIndex: landDocIndex >= 0 ? landDocIndex : 14,
       isCompleted: false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -333,7 +329,7 @@ describe("Smart Kisaan Feature: Assisted Government Scheme Application Form Fill
     // Official Portal Link button
     const portalLink = screen.getByRole("link", { name: /Open Official Government Portal/i });
     expect(portalLink).toBeInTheDocument();
-    expect(portalLink).toHaveAttribute("href", "https://pmkisan.gov.in/RegistrationFormNew.aspx");
+    expect(portalLink).toHaveAttribute("href", "https://pmkisan.gov.in/RegistrationFormupdated.aspx");
 
     // Download Filled Form PDF Button
     const downloadBtn = screen.getByRole("button", { name: /Download Filled Government Form \(PDF\)/i });

@@ -163,7 +163,11 @@ export const AccessibilityModal: React.FC = () => {
           </div>
 
           <p className="text-xs text-muted-foreground italic">
-            {language === "hi"
+            {language === "pa"
+              ? "ਅੱਖਰਾਂ ਦਾ ਆਕਾਰ ਬਦਲਣ ਨਾਲ ਪੂਰੀ ਐਪ ਵਿੱਚ ਟੈਕਸਟ ਦਾ ਆਕਾਰ ਆਪਣੇ ਆਪ ਵੱਡਾ ਹੋ ਜਾਂਦਾ ਹੈ।"
+              : language === "mr"
+              ? "अक्षरांचा आकार बदलल्याने संपूर्ण ॲपमधील मजकुराचा आकार आपोआप मोठा होतो."
+              : language === "hi"
               ? "अक्षर आकार बदलने से पूरी ऐप में टेक्स्ट का आकार स्वतः बड़ा हो जाता है।"
               : "Adjusting text size scales all typography and buttons proportionally across every page."}
           </p>
@@ -196,7 +200,11 @@ export const AccessibilityModal: React.FC = () => {
                   {highContrast ? t("a11y.highContrastEnabled") : t("a11y.toggleHighContrast")}
                 </p>
                 <p className="text-xs opacity-80 mt-0.5">
-                  {language === "hi"
+                  {language === "pa"
+                    ? "ਡੂੰਘਾ ਕਾਲਾ ਪਿਛੋਕੜ ਅਤੇ ਸਪਸ਼ਟ ਚਿੱਟਾ ਟੈਕਸਟ"
+                    : language === "mr"
+                    ? "गडद काळा पार्श्वभाग आणि स्पष्ट पांढरा मजकूर"
+                    : language === "hi"
                     ? "गहरा काला बैकग्राउंड और स्पष्ट सफेद टेक्स्ट"
                     : "Deep black background with crisp white text"}
                 </p>

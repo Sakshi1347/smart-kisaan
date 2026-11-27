@@ -43,23 +43,23 @@ const Navbar = () => {
 
   return (
     <>
-      <nav aria-label="Main navigation" className="fixed top-0 z-50 flex h-20 w-full items-center justify-between gap-3 px-3 glass-panel md:px-8">
-        <div className="flex min-w-0 items-center gap-3 md:gap-8">
+      <nav aria-label="Main navigation" className="fixed top-0 z-50 flex min-h-20 w-full items-center justify-between gap-2 px-2.5 glass-panel sm:px-4 md:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4 lg:gap-8">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-3 rounded-xl p-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="flex shrink-0 items-center gap-2 sm:gap-3 rounded-xl p-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             aria-label="Smart Kisaan - Home"
           >
             <img
               src="/brand/smart-kisaan-mark.svg"
               alt="Smart Kisaan"
-              className="h-11 w-11 shrink-0 rounded-xl object-contain"
+              className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-xl object-contain"
             />
-            <span className="truncate font-headline text-xl font-extrabold tracking-tighter text-primary md:text-2xl">
+            <span className="hidden sm:inline truncate font-headline text-lg sm:text-xl md:text-2xl font-extrabold tracking-tighter text-primary whitespace-nowrap">
               Smart Kisaan
             </span>
           </Link>
-          <div className="hidden items-center gap-6 md:flex">
+          <div className="hidden items-center gap-1.5 lg:gap-4 md:flex">
             {navLinks.map((link) => {
               const isActive =
                 link.path === "/" ? location.pathname === "/" : location.pathname.startsWith(link.path);
@@ -68,7 +68,7 @@ const Navbar = () => {
                   key={link.path}
                   to={link.path}
                   aria-current={isActive ? "page" : undefined}
-                  className={`rounded-lg px-2 py-1 font-headline font-bold tracking-tight transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+                  className={`rounded-lg px-1.5 lg:px-2 py-1 text-xs lg:text-sm font-headline font-bold tracking-tight whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
                     isActive ? "border-b-2 border-primary text-primary" : "text-foreground hover:text-primary"
                   }`}
                 >
@@ -78,9 +78,9 @@ const Navbar = () => {
             })}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <AccessibilityToolbar compact />
-          <LanguageToggle />
+          <LanguageToggle compact />
         </div>
       </nav>
 

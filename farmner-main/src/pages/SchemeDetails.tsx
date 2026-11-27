@@ -93,7 +93,7 @@ const SchemeDetails = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen pt-20 flex items-center justify-center px-4">
+      <div className="min-h-screen pt-24 md:pt-28 flex items-center justify-center px-4">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:font-headline focus:font-bold focus:text-primary-foreground focus:shadow-2xl focus:outline-none focus:ring-4 focus:ring-primary-foreground"
@@ -103,7 +103,13 @@ const SchemeDetails = () => {
         <main id="main-content" tabIndex={-1} role="status" className="flex items-center justify-center">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
           <span className="sr-only">
-            {language === "hi" ? "योजना विवरण लोड हो रहा है..." : "Loading scheme details..."}
+            {language === "pa"
+              ? "ਸਕੀਮ ਦਾ ਵੇਰਵਾ ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ..."
+              : language === "mr"
+              ? "योजनेचा तपशील लोड होत आहे..."
+              : language === "hi"
+              ? "योजना विवरण लोड हो रहा है..."
+              : "Loading scheme details..."}
           </span>
         </main>
       </div>
@@ -112,7 +118,7 @@ const SchemeDetails = () => {
 
   if (!scheme) {
     return (
-      <div className="min-h-screen pt-20 flex items-center justify-center px-6">
+      <div className="min-h-screen pt-24 md:pt-28 flex items-center justify-center px-6">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:font-headline focus:font-bold focus:text-primary-foreground focus:shadow-2xl focus:outline-none focus:ring-4 focus:ring-primary-foreground"
@@ -153,17 +159,29 @@ const SchemeDetails = () => {
   );
 
   const displayEligibility =
-    language === "hi" && scheme.eligibility_hi
+    language === "pa" && scheme.eligibility_pa
+      ? scheme.eligibility_pa
+      : language === "mr" && scheme.eligibility_mr
+      ? scheme.eligibility_mr
+      : language === "hi" && scheme.eligibility_hi
       ? scheme.eligibility_hi
       : scheme.eligibility || copy.eligibilityFallback;
 
   const displayBenefits =
-    language === "hi" && scheme.benefits_hi
+    language === "pa" && scheme.benefits_pa
+      ? scheme.benefits_pa
+      : language === "mr" && scheme.benefits_mr
+      ? scheme.benefits_mr
+      : language === "hi" && scheme.benefits_hi
       ? scheme.benefits_hi
       : scheme.benefits || [];
 
   const displayDocs =
-    language === "hi" && scheme.documents_hi
+    language === "pa" && scheme.documents_pa
+      ? scheme.documents_pa
+      : language === "mr" && scheme.documents_mr
+      ? scheme.documents_mr
+      : language === "hi" && scheme.documents_hi
       ? scheme.documents_hi
       : scheme.documents || [];
 
@@ -173,7 +191,7 @@ const SchemeDetails = () => {
       : scheme.verification_note;
 
   return (
-    <div className="min-h-screen pt-20 px-4 sm:px-6 md:px-10">
+    <div className="min-h-screen pt-24 md:pt-28 pb-24 md:pb-12 px-4 sm:px-6 md:px-10">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-3 focus:font-headline focus:font-bold focus:text-primary-foreground focus:shadow-2xl focus:outline-none focus:ring-4 focus:ring-primary-foreground"
@@ -218,7 +236,7 @@ const SchemeDetails = () => {
               <h1 className="font-headline font-extrabold text-3xl sm:text-4xl tracking-tight mb-2 text-foreground">
                 {displayTitle}
               </h1>
-              {language === "hi" && (
+              {language !== "en" && (
                 <p className="mb-3 text-xs sm:text-sm text-on-surface-variant font-mono">
                   {scheme.title}
                 </p>
@@ -231,11 +249,31 @@ const SchemeDetails = () => {
               <div className="mt-4">
                 <SectionTTSPlayer
                   text={`${displayTitle}. ${displayDescription}. ${
-                    language === "hi" ? "पात्रता:" : "Eligibility:"
+                    language === "pa"
+                      ? "ਯੋਗਤਾ:"
+                      : language === "mr"
+                      ? "पात्रता:"
+                      : language === "hi"
+                      ? "पात्रता:"
+                      : "Eligibility:"
                   } ${displayEligibility}. ${
-                    language === "hi" ? "लाभ:" : "Benefits:"
+                    language === "pa"
+                      ? "ਲਾਭ:"
+                      : language === "mr"
+                      ? "लाभ:"
+                      : language === "hi"
+                      ? "लाभ:"
+                      : "Benefits:"
                   } ${displayBenefits.join(". ")}.`}
-                  title={language === "hi" ? "योजना विवरण सुनें" : "Listen to Scheme Details"}
+                  title={
+                    language === "pa"
+                      ? "ਸਕੀਮ ਦਾ ਵੇਰਵਾ ਸੁਣੋ"
+                      : language === "mr"
+                      ? "योजनेचा तपशील ऐका"
+                      : language === "hi"
+                      ? "योजना विवरण सुनें"
+                      : "Listen to Scheme Details"
+                  }
                 />
               </div>
             </div>
@@ -257,7 +295,15 @@ const SchemeDetails = () => {
                     className="w-full bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-4 py-3 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/40 shadow-md transition-all"
                   >
                     <Sparkles className="w-4 h-4" aria-hidden="true" />
-                    <span>{language === "hi" ? "योजना के लिए आवेदन करें (सहायक माध्यम)" : "Apply for Scheme (Assisted)"}</span>
+                    <span>
+                      {language === "pa"
+                        ? "ਸਕੀਮ ਲਈ ਅਪਲਾਈ ਕਰੋ (ਸਹਾਇਕ ਮਾਧਿਅਮ)"
+                        : language === "mr"
+                        ? "योजनेसाठी अर्ज करा (सहाय्यित पद्धत)"
+                        : language === "hi"
+                        ? "योजना के लिए आवेदन करें (सहायक माध्यम)"
+                        : "Apply for Scheme (Assisted)"}
+                    </span>
                   </Link>
 
                   <Link
@@ -265,7 +311,15 @@ const SchemeDetails = () => {
                     className="w-full gradient-primary text-primary-foreground rounded-xl px-4 py-3 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 min-h-[48px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/40 shadow"
                   >
                     <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                    <span>{language === "hi" ? "इस योजना की पात्रता जाँचें" : "Check Eligibility for this Scheme"}</span>
+                    <span>
+                      {language === "pa"
+                        ? "ਇਸ ਸਕੀਮ ਦੀ ਯੋਗਤਾ ਜਾਂਚੋ"
+                        : language === "mr"
+                        ? "या योजनेची पात्रता तपासा"
+                        : language === "hi"
+                        ? "इस योजना की पात्रता जाँचें"
+                        : "Check Eligibility for this Scheme"}
+                    </span>
                   </Link>
 
                   <a
@@ -365,7 +419,11 @@ const SchemeDetails = () => {
 
             <div className="pt-3 border-t border-outline-variant/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span className="text-xs text-on-surface-variant">
-                {language === "hi"
+                {language === "pa"
+                  ? "ਤਿਆਰੀ ਦੀ ਨਿਗਰਾਨੀ ਲਈ ਸਾਡੀ ਇੰਟਰਐਕਟਿਵ ਚੈੱਕਲਿਸਟ ਵਰਤੋ"
+                  : language === "mr"
+                  ? "तयारीची नोंद ठेवण्यासाठी आमची परस्परसंवादी तपासणी यादी वापरा"
+                  : language === "hi"
                   ? "तैयारी की निगरानी के लिए हमारी इंटरैक्टिव चेकलिस्ट का उपयोग करें"
                   : "Use our interactive checklist to track your document preparation"}
               </span>
@@ -373,7 +431,15 @@ const SchemeDetails = () => {
                 to={`/eligibility?scheme=${scheme.id}&tab=documents`}
                 className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
               >
-                <span>{language === "hi" ? "दस्तावेज़ चेकलिस्ट खोलें" : "Open Document Checklist"}</span>
+                <span>
+                  {language === "pa"
+                    ? "ਦਸਤਾਵੇਜ਼ ਚੈੱਕਲਿਸਟ ਖੋਲ੍ਹੋ"
+                    : language === "mr"
+                    ? "कागदपत्र तपासणी यादी उघडा"
+                    : language === "hi"
+                    ? "दस्तावेज़ चेकलिस्ट खोलें"
+                    : "Open Document Checklist"}
+                </span>
                 <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>

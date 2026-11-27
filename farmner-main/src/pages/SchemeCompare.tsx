@@ -39,7 +39,7 @@ const SchemeCompare = () => {
   ];
 
   return (
-    <div className="min-h-screen pt-20 px-6 md:px-10">
+    <div className="min-h-screen pt-24 md:pt-28 pb-24 md:pb-12 px-4 sm:px-6 md:px-10">
       <div className="max-w-5xl mx-auto py-8">
         <Link to="/schemes" className="text-sm text-primary hover:underline mb-6 inline-flex items-center gap-1">
           <ArrowLeft className="w-4 h-4" /> {t("compare.back")}

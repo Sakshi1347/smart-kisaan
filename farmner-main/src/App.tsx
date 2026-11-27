@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -20,11 +20,17 @@ import EligibilityCheck from "./pages/EligibilityCheck";
 import CropDisease from "./pages/CropDisease";
 import FarmerRegistration from "./pages/FarmerRegistration";
 import SchemeApplication from "./pages/SchemeApplication";
-import OfficerPortal from "./pages/OfficerPortal";
 import { AccessibilityProvider } from "@/contexts/AccessibilityContext";
 import AccessibilityModal from "@/components/AccessibilityModal";
 
 const queryClient = new QueryClient();
+
+// Clean up any stale extension auto-fill payload on application start
+if (typeof window !== "undefined") {
+  try {
+    localStorage.removeItem("smart_kisaan_latest_payload");
+  } catch {}
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -46,7 +52,7 @@ const App = () => (
                   <Route path="/schemes/:schemeId" element={<SchemeDetails />} />
                   <Route path="/apply" element={<SchemeApplication />} />
                   <Route path="/apply/:schemeId" element={<SchemeApplication />} />
-                  <Route path="/officer" element={<OfficerPortal />} />
+                  <Route path="/officer" element={<Navigate to="/dashboard" replace />} />
                   <Route path="/eligibility" element={<EligibilityCheck />} />
                   <Route path="/documents" element={<EligibilityCheck />} />
                   <Route path="/crop-disease" element={<CropDisease />} />

@@ -190,7 +190,7 @@ const Landing = () => {
   ];
 
   return (
-    <div className="min-h-screen pt-20">
+    <div className="min-h-screen pt-24 md:pt-28">
       {/* WCAG 2.4.1 Skip Link */}
       <a
         href="#main-content"
@@ -202,7 +202,7 @@ const Landing = () => {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-5xl px-4 pb-16 pt-6 md:px-8 md:pt-10 focus:outline-none"
+        className="mx-auto max-w-5xl px-4 pb-24 md:pb-16 pt-6 md:px-8 md:pt-10 focus:outline-none"
       >
         {/* Welcome Header */}
         <header className="mb-8 md:mb-10 rounded-3xl bg-surface-container p-6 md:p-8 ghost-border shadow-lg">
