@@ -53,21 +53,22 @@ describe("Passwordless Farmer Authentication", () => {
     vi.clearAllMocks();
   });
 
-  it("renders passwordless farmer login view with Mobile OTP and Aadhaar tabs", () => {
+  it("renders passwordless and OTP-free farmer login view with Mobile and Aadhaar tabs", () => {
     renderAuth();
 
     // Verify passwordless title is shown
     expect(screen.getByText(/Farmer Sign In \(Password-Free\)/i)).toBeInTheDocument();
 
     // Verify tabs exist
-    expect(screen.getByRole("button", { name: /Mobile Number \(OTP\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Mobile \/ Name/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Aadhaar \/ Farmer ID/i })).toBeInTheDocument();
 
-    // Verify no password input is required for farmers
+    // Verify no password or OTP input is required for farmers
     expect(screen.queryByPlaceholderText(/^Password$/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Enter OTP/i)).not.toBeInTheDocument();
   });
 
-  it("allows 1-click continue when a registered farmer profile is detected on device", () => {
+  it("allows 1-click continue when a registered farmer profile is detected on device without displaying mobile number", () => {
     const mockFarmer: FarmerAccount = {
       id: "farmer_test_123",
       name: "Sukhdev Singh",
@@ -85,10 +86,11 @@ describe("Passwordless Farmer Authentication", () => {
 
     renderAuth();
 
-    // Quick login card should display Sukhdev Singh
+    // Quick login card should display Sukhdev Singh and district/state, NOT the phone number
     expect(screen.getByText(/Active Farmer Profile on This Device/i)).toBeInTheDocument();
     expect(screen.getByText("Sukhdev Singh")).toBeInTheDocument();
-    expect(screen.getByText(/9814012345/)).toBeInTheDocument();
+    expect(screen.getByText(/Ludhiana, Punjab/)).toBeInTheDocument();
+    expect(screen.queryByText(/9814012345/)).not.toBeInTheDocument();
 
     const quickBtn = screen.getByRole("button", { name: /Continue to Dashboard.*Sukhdev Singh/i });
     expect(quickBtn).toBeInTheDocument();
@@ -101,7 +103,7 @@ describe("Passwordless Farmer Authentication", () => {
     expect(active?.mobileNumber).toBe("9814012345");
   });
 
-  it("handles mobile number OTP dispatch and verification without password", async () => {
+  it("handles mobile number or name direct sign in without OTP or password", async () => {
     const mockFarmer: FarmerAccount = {
       id: "farmer_otp_1",
       name: "Radha Devi",
@@ -122,19 +124,9 @@ describe("Passwordless Farmer Authentication", () => {
     const mobileInput = screen.getByLabelText(/Mobile Number, Email, or Name/i);
     fireEvent.change(mobileInput, { target: { value: "9876543210" } });
 
-    // Step 1: Click Get OTP / Sign In
-    const getOtpBtn = screen.getByRole("button", { name: /Sign In/i });
-    fireEvent.click(getOtpBtn);
-
-    // Verify OTP dispatched message and input appear
-    expect(screen.getByText(/1234/)).toBeInTheDocument();
-    const otpInput = screen.getByLabelText(/Enter OTP received on your phone/i);
-    expect(otpInput).toBeInTheDocument();
-    expect(otpInput).toHaveValue("1234");
-
-    // Step 2: Click Verify OTP & Sign In
-    const verifyBtn = screen.getByRole("button", { name: /Verify OTP & Sign In/i });
-    fireEvent.click(verifyBtn);
+    // Click Sign In (Direct login without OTP)
+    const signInBtn = screen.getByRole("button", { name: /^Sign In$/i });
+    fireEvent.click(signInBtn);
 
     expect(mockNavigate).toHaveBeenCalledWith("/dashboard");
     const active = getStoredFarmerAccount();
@@ -167,7 +159,7 @@ describe("Passwordless Farmer Authentication", () => {
     const aadhaarInput = screen.getByLabelText(/Enter 12-Digit Aadhaar or Farmer ID/i);
     fireEvent.change(aadhaarInput, { target: { value: "5432 1098 7654" } });
 
-    const submitBtn = screen.getByRole("button", { name: /Direct Sign In/i });
+    const submitBtn = screen.getByRole("button", { name: /^Sign In$/i });
     fireEvent.click(submitBtn);
 
     expect(mockNavigate).toHaveBeenCalledWith("/dashboard");

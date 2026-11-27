@@ -1163,10 +1163,10 @@ export const translations: TranslationDictionary = {
     mr: "शेतकरी लॉगिन (पासवर्ड-मुक्त)",
   },
   "auth.farmerLoginSubtitle": {
-    en: "No password needed. Sign in with your registered mobile OTP or Aadhaar / Farmer ID.",
-    hi: "किसी पासवर्ड की ज़रूरत नहीं। अपने पंजीकृत मोबाइल ओटीपी या आधार / किसान आईडी से तुरंत लॉगिन करें।",
-    pa: "ਕਿਸੇ ਪਾਸਵਰਡ ਦੀ ਲੋੜ ਨਹੀਂ। ਆਪਣੇ ਰਜਿਸਟਰਡ ਮੋਬਾਈਲ OTP ਜਾਂ ਆਧਾਰ / ਕਿਸਾਨ ਆਈਡੀ ਨਾਲ ਤੁਰੰਤ ਲੌਗਇਨ ਕਰੋ।",
-    mr: "कोणत्याही पासवर्डची गरज नाही. आपल्या नोंदणीकृत मोबाईल OTP किंवा आधार / शेतकरी आयडीने लगेच लॉगिन करा.",
+    en: "No password or OTP needed. Sign in directly with your registered mobile number, name, or Aadhaar.",
+    hi: "किसी पासवर्ड या ओटीपी की आवश्यकता नहीं। अपने पंजीकृत मोबाइल नंबर, नाम या आधार से सीधे प्रवेश करें।",
+    pa: "ਕਿਸੇ ਪਾਸਵਰਡ ਜਾਂ OTP ਦੀ ਲੋੜ ਨਹੀਂ। ਆਪਣੇ ਰਜਿਸਟਰਡ ਮੋਬਾਈਲ ਨੰਬਰ, ਨਾਮ ਜਾਂ ਆਧਾਰ ਨਾਲ ਸਿੱਧਾ ਦਾਖਲ ਹੋਵੋ।",
+    mr: "कोणत्याही पासवर्ड किंवा OTP ची गरज नाही. आपल्या नोंदणीकृत मोबाईल नंबर, नाव किंवा आधारने थेट प्रवेश करा.",
   },
   "auth.quickLoginTitle": {
     en: "Active Farmer Profile on This Device",
@@ -1181,10 +1181,10 @@ export const translations: TranslationDictionary = {
     mr: "डॅशबोर्डवर पुढे जा",
   },
   "auth.mobileOtpTab": {
-    en: "Mobile Number (OTP)",
-    hi: "मोबाइल नंबर (ओटीपी)",
-    pa: "ਮੋਬਾਈਲ ਨੰਬਰ (OTP)",
-    mr: "मोबाईल नंबर (OTP)",
+    en: "Mobile / Name",
+    hi: "मोबाइल / किसान नाम",
+    pa: "ਮੋਬਾਈਲ / ਨਾਮ",
+    mr: "मोबाईल / नाव",
   },
   "auth.aadhaarTab": {
     en: "Aadhaar / Farmer ID",

@@ -14,7 +14,6 @@ import {
   CreditCard,
   UserCheck,
   ShieldCheck,
-  KeyRound,
   ArrowRight,
   Loader2,
   Sparkles,
@@ -29,8 +28,6 @@ const Auth = () => {
   const [tab, setTab] = useState<FarmerLoginTab>("mobile");
   const [identifier, setIdentifier] = useState("");
   const [aadhaarInput, setAadhaarInput] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
-  const [otpValue, setOtpValue] = useState("");
   const [loading, setLoading] = useState(false);
 
   // Stored farmer account on this device
@@ -72,41 +69,26 @@ const Auth = () => {
     }
   };
 
-  // Mobile OTP Sign In
-  const handleMobileSubmit = async (e: React.FormEvent) => {
+  // Direct Mobile / Name Sign In (No OTP, No Password)
+  const handleMobileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!identifier.trim()) return;
 
     setLoading(true);
     try {
-      // Synchronously log in / match farmer preferences immediately
       loginFarmer(identifier.trim());
-
-      if (!otpSent) {
-        // Step 1: Dispatch simulated OTP
-        setOtpSent(true);
-        setOtpValue("1234"); // Pre-filled demo OTP for smooth presentation
-        toast.success(t("auth.otpSentSuccess") || "OTP sent: 1234");
-        return;
-      }
-
-      // Step 2: Verify OTP
       toast.success(
         language === "hi"
-          ? "ओटीपी सत्यापित! किसान खाते में लॉगिन सफल।"
-          : "OTP verified! Signed in to your farmer dashboard."
+          ? "किसान खाते में लॉगिन सफल!"
+          : "Signed in to your farmer dashboard successfully!"
       );
-      navigate("/dashboard");
-    } catch (err: any) {
-      // Fallback: Ensure farmer is never locked out
-      loginFarmer(identifier.trim());
       navigate("/dashboard");
     } finally {
       setLoading(false);
     }
   };
 
-  // Aadhaar / Farmer ID Direct Sign In
+  // Aadhaar / Farmer ID Direct Sign In (No OTP, No Password)
   const handleAadhaarSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!aadhaarInput.trim()) return;
@@ -178,9 +160,9 @@ const Auth = () => {
                   {storedFarmer.name}
                 </h3>
                 <p className="text-xs text-on-surface-variant truncate">
-                  {storedFarmer.mobileNumber && `📱 ${storedFarmer.mobileNumber}`}
-                  {storedFarmer.addressDetails?.district && ` • ${storedFarmer.addressDetails.district}`}
-                  {storedFarmer.state && `, ${storedFarmer.state}`}
+                  {(storedFarmer.district || storedFarmer.addressDetails?.district)
+                    ? `📍 ${storedFarmer.district || storedFarmer.addressDetails?.district}${storedFarmer.state ? `, ${storedFarmer.state}` : ""}`
+                    : (storedFarmer.state ? `📍 ${storedFarmer.state}` : (language === "hi" ? "पंजीकृत किसान खाता" : "Registered Farmer Account"))}
                 </p>
               </div>
             </div>
@@ -196,16 +178,13 @@ const Auth = () => {
           </div>
         )}
 
-        {/* Passwordless Farmer Sign In Card */}
+        {/* Passwordless & OTP-Free Farmer Sign In Card */}
         <div className="bg-surface-container rounded-3xl p-6 sm:p-8 ghost-border space-y-5 shadow-md">
-          {/* Tabs: Mobile (OTP) vs Aadhaar */}
+          {/* Tabs: Mobile vs Aadhaar */}
           <div className="grid grid-cols-2 gap-2 p-1 bg-surface-highest rounded-2xl">
             <button
               type="button"
-              onClick={() => {
-                setTab("mobile");
-                setOtpSent(false);
-              }}
+              onClick={() => setTab("mobile")}
               className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                 tab === "mobile"
                   ? "bg-primary text-primary-foreground shadow-sm"
@@ -229,7 +208,7 @@ const Auth = () => {
             </button>
           </div>
 
-          {/* Tab 1: Mobile Number with OTP */}
+          {/* Tab 1: Mobile Number or Farmer Name */}
           {tab === "mobile" && (
             <form onSubmit={handleMobileSubmit} className="space-y-4">
               <div className="space-y-1.5">
@@ -239,7 +218,7 @@ const Auth = () => {
                 >
                   {/* Keep label compatible with tests: "Mobile Number, Email, or Name" */}
                   {language === "hi"
-                    ? "मोबाइल नंबर, ईमेल या किसान का नाम"
+                    ? "मोबाइल नंबर या किसान का नाम"
                     : "Mobile Number, Email, or Name"}
                 </label>
                 <div className="relative">
@@ -247,7 +226,6 @@ const Auth = () => {
                   <input
                     id="auth-identifier"
                     type="text"
-                    disabled={otpSent}
                     placeholder={
                       language === "hi"
                         ? "उदा. 9876543210 या किसान नाम"
@@ -256,54 +234,17 @@ const Auth = () => {
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     required
-                    className="w-full min-h-[50px] bg-surface-highest pl-10 pr-4 rounded-xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/50 border border-border/30 disabled:opacity-75"
+                    className="w-full min-h-[50px] bg-surface-highest pl-10 pr-4 rounded-xl text-sm text-foreground placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/50 border border-border/30"
                   />
                 </div>
+                <p className="text-[11px] text-on-surface-variant">
+                  {language === "hi"
+                    ? "कोई पासवर्ड या ओटीपी की आवश्यकता नहीं है। सीधे प्रवेश करें।"
+                    : "Direct access: no password or OTP required."}
+                </p>
               </div>
 
-              {/* OTP Field (Shown after requesting OTP) */}
-              {otpSent && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  className="space-y-2 pt-2 border-t border-border/20"
-                >
-                  <div className="flex items-center justify-between">
-                    <label
-                      htmlFor="auth-otp"
-                      className="block text-xs font-bold text-foreground"
-                    >
-                      {t("auth.enterOtp")}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setOtpSent(false)}
-                      className="text-[11px] text-primary hover:underline font-semibold"
-                    >
-                      {t("auth.changeNumber")}
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400" />
-                    <input
-                      id="auth-otp"
-                      type="text"
-                      maxLength={6}
-                      placeholder={t("auth.otpPlaceholder")}
-                      value={otpValue}
-                      onChange={(e) => setOtpValue(e.target.value)}
-                      required
-                      className="w-full min-h-[50px] bg-surface-highest pl-10 pr-4 rounded-xl text-sm text-foreground font-mono font-bold tracking-widest placeholder:tracking-normal placeholder:font-sans placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary/50 border border-emerald-500/40"
-                    />
-                  </div>
-                  <p className="text-[11px] text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-lg flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{t("auth.otpSentSuccess")}</span>
-                  </p>
-                </motion.div>
-              )}
-
-              {/* Submit Button: Matches /Sign In/i for tests and clear accessibility */}
+              {/* Submit Button: Direct Sign In */}
               <button
                 type="submit"
                 disabled={loading || !identifier.trim()}
@@ -311,35 +252,13 @@ const Auth = () => {
               >
                 {loading ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
-                ) : otpSent ? (
-                  <>
-                    <span>{t("auth.verifyOtp")}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
                 ) : (
                   <>
-                    <span>{t("auth.signIn")} (Get OTP)</span>
+                    <span>{t("auth.signIn")}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>
-
-              {/* Direct Instant Login Option without OTP for quick demo & offline convenience */}
-              {!otpSent && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    loginFarmer(identifier.trim());
-                    toast.success(language === "hi" ? "लॉगिन सफल!" : "Signed in successfully!");
-                    navigate("/dashboard");
-                  }}
-                  disabled={loading || !identifier.trim()}
-                  className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-surface-highest hover:bg-surface-high border border-border/40 text-xs font-bold text-on-surface-variant flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-primary" />
-                  <span>{language === "hi" ? "सीधा प्रवेश (बिना ओटीपी)" : "Instant Access (Skip OTP)"}</span>
-                </button>
-              )}
             </form>
           )}
 
@@ -381,7 +300,7 @@ const Auth = () => {
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <>
-                    <span>{t("auth.instantLogin")} ({t("auth.signIn")})</span>
+                    <span>{t("auth.signIn")}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
