@@ -4,6 +4,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useAccessibility } from "@/contexts/AccessibilityContext";
 import {
   getStoredFarmerAccount,
+  listAllFarmerAccounts,
   FarmerAccount,
   maskAadhaar,
 } from "@/lib/farmerAccount";
@@ -40,8 +41,14 @@ const Auth = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    const existing = getStoredFarmerAccount();
-    if (existing) {
+    let existing = getStoredFarmerAccount();
+    if (!existing || !existing.name) {
+      const all = listAllFarmerAccounts();
+      if (all && all.length > 0) {
+        existing = all[all.length - 1];
+      }
+    }
+    if (existing && existing.name) {
       setStoredFarmer(existing);
       if (existing.mobileNumber && !identifier) {
         setIdentifier(existing.mobileNumber);
@@ -316,6 +323,23 @@ const Auth = () => {
                   </>
                 )}
               </button>
+
+              {/* Direct Instant Login Option without OTP for quick demo & offline convenience */}
+              {!otpSent && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    loginFarmer(identifier.trim());
+                    toast.success(language === "hi" ? "लॉगिन सफल!" : "Signed in successfully!");
+                    navigate("/dashboard");
+                  }}
+                  disabled={loading || !identifier.trim()}
+                  className="w-full min-h-[44px] py-2 px-3 rounded-xl bg-surface-highest hover:bg-surface-high border border-border/40 text-xs font-bold text-on-surface-variant flex items-center justify-center gap-1.5 transition-all"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-primary" />
+                  <span>{language === "hi" ? "सीधा प्रवेश (बिना ओटीपी)" : "Instant Access (Skip OTP)"}</span>
+                </button>
+              )}
             </form>
           )}
 
