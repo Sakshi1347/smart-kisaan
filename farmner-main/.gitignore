@@ -27,3 +27,8 @@ pnpm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# ML training outputs & caches
+ml/artifacts/
+ml/__pycache__/
+*.pyc
