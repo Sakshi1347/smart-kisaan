@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 import soundfile as sf
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
+from tqdm import tqdm
 
 TARGET_SR = 16000
 LABEL_TO_ID = {"hindi": 0, "kumaoni": 1}
@@ -143,20 +144,21 @@ def load_kumaoni_samples(
     from datasets import Audio, load_dataset
 
     token = hf_token or os.environ.get("HF_TOKEN") or None
-    print(f"[Data] Loading Kumaoni dataset: {dataset_name} (max_samples={max_samples}) ...")
+    print(f"[Data] Loading Kumaoni dataset: {dataset_name} (max_samples={max_samples}) ...", flush=True)
 
     ds = load_dataset(dataset_name, split="train", token=token)
     if len(ds) > 0:
-        print(f"[Data] Kumaoni columns: {list(ds.column_names)}")
+        print(f"[Data] Kumaoni columns: {list(ds.column_names)}", flush=True)
         for col in ("audio", "audio_path", "wav"):
             if col in ds.features and isinstance(ds.features[col], Audio):
                 ds = ds.cast_column(col, Audio(decode=False))
     samples: List[AudioSample] = []
 
+    pbar = tqdm(total=min(max_samples, len(ds)), desc="Loading Kumaoni", unit="clip")
     for idx, row in enumerate(ds):
         if len(samples) >= max_samples:
             break
-        text = _pick_text_value(row, ("kumaoni", "text", "sentence", "transcription", "normalized"))
+        text = _pick_text_value(row, ("kumaoni", "text", "sentence", "transcription", "raw_transcription", "normalized"))
         if not text:
             continue
         wav = _resolve_hf_audio(row, dataset_name, token)
@@ -177,8 +179,13 @@ def load_kumaoni_samples(
                 duration_sec=dur,
             )
         )
+        pbar.update(1)
+    pbar.close()
 
-    print(f"[Data] Loaded {len(samples)} valid Kumaoni samples ({sum(s.duration_sec for s in samples)/60:.1f} min).")
+    print(
+        f"[Data] Loaded {len(samples)} valid Kumaoni samples ({sum(s.duration_sec for s in samples)/60:.1f} min).",
+        flush=True,
+    )
     return samples
 
 
@@ -187,15 +194,20 @@ def load_hindi_samples(
     min_duration: float = 0.8,
     max_duration: float = 20.0,
     hf_token: Optional[str] = None,
-    dataset_name: str = "ai4bharat/IndicVoices",
-    config_name: str = "hindi",
+    dataset_name: str = "google/fleurs",
+    config_name: str = "hi_in",
     prefer_rural: bool = True,
 ) -> List[AudioSample]:
-    """Stream Hindi samples from AI4Bharat IndicVoices (gated; requires free HF login)."""
+    """
+    Stream Hindi samples from Hugging Face.
+    Defaults to ungated `google/fleurs` (`hi_in`) for fast, reliable Colab loading
+    (no token required). Also works with gated `ai4bharat/IndicVoices` (`hindi`)
+    when an HF token is provided.
+    """
     from datasets import Audio, load_dataset
 
     token = hf_token or os.environ.get("HF_TOKEN") or None
-    print(f"[Data] Streaming Hindi dataset: {dataset_name} ({config_name}, max_samples={max_samples}) ...")
+    print(f"[Data] Streaming Hindi dataset: {dataset_name} ({config_name}, max_samples={max_samples}) ...", flush=True)
 
     try:
         stream = load_dataset(
@@ -213,18 +225,17 @@ def load_hindi_samples(
                 stream = stream.decode(False)
     except Exception as exc:
         print(
-            "\n[Data] WARNING: Could not open gated dataset "
-            f"'{dataset_name}'. Reason: {exc}\n"
-            "  To enable it:\n"
-            "    1. Create a free account on https://huggingface.co\n"
-            f"    2. Accept dataset terms on https://huggingface.co/datasets/{dataset_name}\n"
-            "    3. Run notebook_login() or set HF_TOKEN env var / --hf-token\n"
+            "\n[Data] WARNING: Could not open Hindi dataset "
+            f"'{dataset_name}'. Reason: {exc}\n",
+            flush=True,
         )
         return []
 
     samples: List[AudioSample] = []
-    seen_cap = max_samples * 6  # scan up to 6x so we can prefer rural/Uttarakhand speakers
+    use_rural_filter = prefer_rural and ("indicvoices" in dataset_name.lower())
+    seen_cap = max_samples * (4 if use_rural_filter else 2)
 
+    pbar = tqdm(total=max_samples, desc="Loading Hindi", unit="clip")
     for idx, row in enumerate(stream):
         if len(samples) >= max_samples or idx >= seen_cap:
             break
@@ -232,12 +243,14 @@ def load_hindi_samples(
         area = str(row.get("area") or "").lower()
         state = str(row.get("state") or "").lower()
 
-        # In first half of scan budget, prioritize Uttarakhand or rural Hindi speakers
-        if prefer_rural and idx < (max_samples * 3):
+        if use_rural_filter and idx < (max_samples * 2):
             if "uttarakhand" not in state and "rural" not in area:
                 continue
 
-        text = _pick_text_value(row, ("normalized", "text", "verbatim", "sentence", "transcription"))
+        text = _pick_text_value(
+            row,
+            ("raw_transcription", "transcription", "normalized", "text", "verbatim", "sentence"),
+        )
         if not text:
             continue
 
@@ -248,7 +261,7 @@ def load_hindi_samples(
         if dur < min_duration or dur > max_duration:
             continue
 
-        speaker = str(row.get("speaker_id") or f"hindi_{idx}")
+        speaker = str(row.get("speaker_id") or row.get("id") or f"hindi_{idx}")
         samples.append(
             AudioSample(
                 audio=wav,
@@ -259,8 +272,13 @@ def load_hindi_samples(
                 duration_sec=dur,
             )
         )
+        pbar.update(1)
+    pbar.close()
 
-    print(f"[Data] Loaded {len(samples)} valid Hindi samples ({sum(s.duration_sec for s in samples)/60:.1f} min).")
+    print(
+        f"[Data] Loaded {len(samples)} valid Hindi samples ({sum(s.duration_sec for s in samples)/60:.1f} min).",
+        flush=True,
+    )
     return samples
 
 
